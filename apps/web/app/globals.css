@@ -142,7 +142,7 @@ body {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  background: var(--color-accent);
+  background: var(--color-muted);
 }
 
 .panel-head-tag {
@@ -166,14 +166,19 @@ body {
 .sk-kicker {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 0 1.25rem;
   font-family: var(--font-mono);
-  font-size: clamp(10px, 2.5vw, 13px);
+  font-size: clamp(13px, 2vw, 14px);
   font-weight: 400;
-  letter-spacing: 0.095em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--color-muted);
+}
+
+.sk-kicker-mark {
   color: var(--color-accent);
+  font-weight: 700;
 }
 
 .input-line {
@@ -192,7 +197,7 @@ body {
   font-family: var(--font-mono);
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-muted);
   border-right: 1px solid #637052;
 }
 
@@ -216,8 +221,9 @@ body {
   padding: 14px 0;
   border-bottom: 1px dashed #4f5a43;
   font-family: var(--font-mono);
-  font-size: 13px;
-  color: #bdc8b2;
+  font-size: clamp(15px, 2vw, 16px);
+  color: var(--color-fg);
+  line-height: 1.5;
 }
 
 .pick-row:last-child {
@@ -249,19 +255,22 @@ body {
 .join-link-alt {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 12px 16px;
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  min-height: 44px;
+  border: 1px solid var(--color-line);
+  color: var(--color-fg);
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: clamp(14px, 2vw, 15px);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .join-link-alt:hover {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-color: var(--color-fg);
+  background: color-mix(in srgb, var(--color-fg) 6%, transparent);
 }
 
 .meet-now-headline {
@@ -274,9 +283,11 @@ body {
 }
 
 .meet-now-prompt {
-  font-size: clamp(1rem, 3.5vw, 1.25rem);
-  line-height: 1.4;
+  font-size: clamp(1.25rem, 3.5vw, 1.5rem);
+  line-height: 1.5;
   color: var(--color-fg);
+  font-weight: 400;
+  text-transform: none;
 }
 
 .meet-wait {
@@ -284,9 +295,57 @@ body {
   color: var(--color-muted);
 }
 
+.sk-section-head {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--color-fg);
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+
+.sk-prose {
+  font-family: var(--font-mono);
+  font-size: clamp(15px, 2vw, 17px);
+  line-height: 1.5;
+  color: var(--color-fg);
+  text-transform: none;
+}
+
+.sk-prose-muted {
+  font-family: var(--font-mono);
+  font-size: clamp(14px, 2vw, 15px);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.sk-body {
+  font-size: clamp(15px, 2vw, 16px);
+  line-height: 1.5;
+}
+
+.sk-link-muted {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.sk-link-muted:hover {
+  color: var(--color-fg);
+}
+
 .sk-error {
   color: var(--color-fg);
-  border-left: 2px solid var(--color-accent);
+  border-left: 2px solid var(--color-line);
   margin: 10px 0;
   padding-left: 8px;
   font-size: 12px;
@@ -351,7 +410,7 @@ body {
 
 .sk-input:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-fg);
   transform: scale(1.01);
 }
 
@@ -370,20 +429,21 @@ body {
 
 .sk-textarea:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-fg);
 }
 
 .sk-link {
-  color: var(--color-accent);
-  font-weight: 700;
+  color: var(--color-fg);
+  font-weight: 600;
   font-style: normal;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   transition: color 0.15s ease;
 }
 
 .sk-link:hover {
-  color: var(--color-soft);
-  text-decoration: underline;
+  color: var(--color-fg);
+  text-decoration-thickness: 2px;
 }
 
 .sk-mark {
@@ -424,6 +484,13 @@ sakuga-input {
 
 sakuga-button {
   display: inline-block;
+}
+
+sakuga-button[variant="secondary"] {
+  --sk-card: transparent;
+  --sk-ink: #f0f1e9;
+  --sk-alt-line: #f0f1e9;
+  --sk-btn-line: #f0f1e9;
 }
 
 @media (max-width: 639px) {

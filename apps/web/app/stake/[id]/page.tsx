@@ -37,13 +37,13 @@ function MissedHeadline({ login }: { login: string | null }) {
   if (login) {
     return (
       <>
-        Missed. <span className="text-accent">@{login}</span> takes your €5.
+        Missed. <span className="sk-lime">@{login}</span> takes your €5.
       </>
     );
   }
   return (
     <>
-      Missed. €5 goes to the <span className="text-accent">room pot.</span>
+      Missed. €5 goes to the <span className="sk-lime">room pot.</span>
     </>
   );
 }
@@ -61,7 +61,7 @@ function ReportView({ report }: { report: ProjectReport }) {
     <section className="flex w-full min-w-0 flex-col gap-8">
       <div>
         <Eyebrow>Why it died</Eyebrow>
-        <p className="mt-2 border-l border-accent pl-4 font-mono text-base text-fg">{report.whyItDied}</p>
+        <p className="sk-prose mt-2 border-l border-line pl-4">{report.whyItDied}</p>
       </div>
 
       <div>
@@ -72,7 +72,7 @@ function ReportView({ report }: { report: ProjectReport }) {
               key={item}
               className="flex w-full min-w-0 items-start gap-3 break-words border border-line bg-bg px-3 py-2 font-mono text-sm text-fg"
             >
-              <span className="mt-0.5 font-extrabold text-accent" aria-hidden>
+              <span className="mt-0.5 text-muted" aria-hidden>
                 ☐
               </span>
               <span>{item}</span>
@@ -134,7 +134,7 @@ function ShipForm({
     <SkCard className="w-full max-w-full" filename="ship.check" tag="Demo fork">
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
         <p className="sk-display text-[clamp(1.6rem,6vw,2.2rem)]">
-          Ship it. <span className="text-accent">Or miss.</span>
+          Ship it. <span className="sk-lime">Or miss.</span>
         </p>
         <label htmlFor="demo-url" className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
           Demo URL
@@ -153,7 +153,7 @@ function ShipForm({
         <sakuga-button ref={buttonRef} type="submit" disabled={busy || demoUrl.trim().length === 0} className="stake-host">
           {busy ? "Checking…" : "Ship it"}
         </sakuga-button>
-        {error ? <p className="font-mono text-sm text-accent">{error}</p> : null}
+        {error ? <p className="sk-error">{error}</p> : null}
       </form>
     </SkCard>
   );
@@ -174,10 +174,10 @@ function Celebration({
     <SkCard filename="mollie / test receipt" tag="Settled">
       <div className="flex flex-col gap-4">
       <p className="sk-display max-w-full text-[clamp(1.8rem,8vw,2.6rem)]">
-        You <span className="text-accent">shipped.</span>
+        You <span className="sk-lime">shipped.</span>
       </p>
       <p className="font-mono text-sm text-muted">€5.00 refunded via Mollie (test mode)</p>
-      {refundWarning ? <p className="font-mono text-sm text-accent">{refundWarning}</p> : null}
+      {refundWarning ? <p className="sk-error">{refundWarning}</p> : null}
       {stake.status === "shipped" ? (
         <sakuga-button type="button" disabled={retrying} onClick={onRetry} className="stake-host">
           {retrying ? "Retrying…" : "Retry refund"}
@@ -227,7 +227,7 @@ function StakeView({
     case "pending":
       return (
         <p className="flex items-start gap-3 break-words font-mono text-base text-fg">
-          <span className="mt-1 inline-block h-2.5 w-2.5 shrink-0 animate-pulse bg-accent" aria-hidden />
+          <span className="mt-1 inline-block h-2.5 w-2.5 shrink-0 animate-pulse bg-muted" aria-hidden />
           Waiting for Mollie to confirm your payment…
         </p>
       );
@@ -244,7 +244,7 @@ function StakeView({
       return (
         <div className="flex flex-col gap-10">
           <div ref={countdownRef}>
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">Reviving</p>
+            <p className="font-mono text-sm text-muted">Reviving</p>
             <BigCountdown deadlineAt={stake.deadlineAt} />
             <p className="mt-3 text-muted">Ship before the deadline and the €5 comes back.</p>
           </div>
@@ -257,7 +257,7 @@ function StakeView({
           <div ref={reportRef} className="min-w-0 w-full">
             <SkCard filename="reviewer / full report" tag="Mollie test">
               {writing ? (
-                <p className="mb-4 font-mono text-sm text-accent">The Reviewer (gpt-5.5) is writing your finishing plan…</p>
+                <p className="sk-body mb-4 text-muted">The Reviewer is writing your finishing plan…</p>
               ) : null}
               {report ? <ReportView report={report} /> : <p className="font-mono text-sm text-muted">The Reviewer report isn’t on this project yet.</p>}
             </SkCard>
@@ -531,17 +531,17 @@ export default function StakePage() {
         <h1 ref={headlineRef} className="sk-display max-w-full break-words text-[clamp(2rem,8vw,3.25rem)]">
           {detail?.stake.status === "active" ? (
             <>
-              Back from the <span className="text-accent">dead.</span>
+              Back from the <span className="sk-lime">dead.</span>
             </>
           ) : detail?.stake.status === "shipped" || detail?.stake.status === "refunded" ? (
             <>
-              You <span className="text-accent">shipped.</span>
+              You <span className="sk-lime">shipped.</span>
             </>
           ) : detail?.stake.status === "missed" ? (
             <MissedHeadline login={detail.forfeitTo?.login ?? null} />
           ) : (
             <>
-              Put <span className="text-accent">€5</span> on yourself.
+              Put €5 on <span className="sk-lime">yourself.</span>
             </>
           )}
         </h1>
@@ -556,7 +556,7 @@ export default function StakePage() {
       {id && !detail && !loadError ? <p className="text-muted">Loading stake…</p> : null}
       {loadError && !detail ? (
         <div className="flex flex-col gap-3">
-          <p className="font-mono text-sm text-accent">{loadError}</p>
+          <p className="sk-error">{loadError}</p>
           <Link href="/me" className="sk-link">
             Back to your projects
           </Link>

@@ -69,7 +69,7 @@ export function ProjectDetailClient() {
     <>
       <SakugaScripts names={["checkbox"]} paletteBoot />
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
-        <Link href="/me" className="text-sm font-bold text-muted hover:text-accent">
+        <Link href="/me" className="sk-link text-sm">
           ← Your projects
         </Link>
 
@@ -104,9 +104,7 @@ export function ProjectDetailClient() {
 
         {twins.length > 0 ? (
           <section className="mt-12">
-            <h2 className="sk-display text-[clamp(1.5rem,5vw,1.875rem)]">
-              <span className="sk-lime">Twins</span>
-            </h2>
+            <h2 className="sk-section-head">Twins</h2>
             <div className="mt-4 flex flex-col gap-5">
               {twins.map((t, i) => (
                 <TwinRow key={t.edgeId} twin={t} index={i} />
@@ -116,9 +114,7 @@ export function ProjectDetailClient() {
         ) : null}
 
         <section className="mt-12">
-          <h2 className="sk-display text-[clamp(1.5rem,5vw,1.875rem)]">
-            Reviewer <span className="sk-lime">report</span>
-          </h2>
+          <h2 className="sk-section-head">Reviewer report</h2>
           {report ? (
             <Card className="mt-5 space-y-6" filename="report.md" tag="REVIEWER">
               <div>

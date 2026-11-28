@@ -38,7 +38,7 @@ export function ProjectCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <Link href={`/p/${project.id}`} className="sk-display break-words text-lg hover:text-accent">
+          <Link href={`/p/${project.id}`} className="sk-prose break-words font-semibold">
             {project.title}
           </Link>
           {project.stage ? (
@@ -62,7 +62,7 @@ export function ProjectCard({
         </div>
       ) : null}
 
-      {project.oneLiner ? <p className="mt-3 text-sm text-muted">{project.oneLiner}</p> : null}
+      {project.oneLiner ? <p className="sk-body mt-3 text-muted">{project.oneLiner}</p> : null}
 
       {project.tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">

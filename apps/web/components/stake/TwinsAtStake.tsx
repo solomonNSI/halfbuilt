@@ -29,7 +29,7 @@ export function TwinsAtStake({
       <div className="flex flex-col gap-4">
         {login ? (
           <p className="sk-display max-w-full break-words text-[clamp(1.35rem,5vw,1.9rem)]">
-            If you miss, <span className="text-accent">@{login}</span> takes your €5.
+            If you miss, <span className="sk-lime">@{login}</span> takes your €5.
           </p>
         ) : (
           <p className="font-mono text-sm text-muted">No twins yet — miss and it goes to the room pot.</p>
@@ -44,7 +44,7 @@ export function TwinsAtStake({
                   <p className="break-words font-mono text-sm text-muted">{twin.project.title}</p>
                   <p className="break-words text-sm text-fg">{twin.label}</p>
                   {twin.shipped ? (
-                    <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-accent">already shipped</p>
+                    <p className="mt-1 text-xs text-muted">already shipped</p>
                   ) : null}
                 </div>
               </li>
@@ -59,7 +59,7 @@ export function TwinsAtStake({
         >
           Rehearse the other ending → skip to missed deadline
         </button>
-        {error ? <p className="font-mono text-sm text-accent">{error}</p> : null}
+        {error ? <p className="sk-error">{error}</p> : null}
       </div>
     </SkCard>
   );

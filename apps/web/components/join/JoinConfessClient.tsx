@@ -83,8 +83,8 @@ export function JoinConfessClient() {
       <SakugaScripts names={["button"]} paletteBoot />
       <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:py-14">
         <Kicker>/// STEP 3 / TWO QUESTIONS</Kicker>
-        <h1 className="sk-display text-[clamp(1.55rem,6vw,2.5rem)]">
-          What works? <span className="sk-lime">Where did you stop?</span>
+        <h1 className="sk-display text-[clamp(1.55rem,6vw,2.5rem)] leading-[0.95]">
+          What works? Where did you <span className="sk-lime">stop?</span>
         </h1>
         {topProject ? (
           <p className="text-sm text-muted">

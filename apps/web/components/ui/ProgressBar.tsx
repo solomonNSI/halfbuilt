@@ -12,7 +12,7 @@ export function ProgressBar({
   return (
     <div className="w-full">
       {label ? (
-        <div className="mb-1.5 flex justify-between text-xs font-bold text-muted">
+        <div className="mb-1.5 flex justify-between font-mono text-sm text-muted">
           <span>{label}</span>
           <span>{Math.round(pct)}%</span>
         </div>

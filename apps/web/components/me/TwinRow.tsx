@@ -99,16 +99,12 @@ export function TwinRow({
       filename="twin.match"
       tag="REVIEWER"
     >
-      <h3 className="sk-display break-words text-[clamp(1.1rem,4vw,1.35rem)]">
-        <span className="text-fg">{twin.label}</span>
-      </h3>
-      {twin.whyTalk ? (
-        <p className="mt-2 text-sm leading-relaxed text-muted">{twin.whyTalk}</p>
-      ) : null}
+      <h3 className="sk-prose break-words font-semibold">{twin.label}</h3>
+      {twin.whyTalk ? <p className="sk-prose-muted mt-2">{twin.whyTalk}</p> : null}
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="border border-line bg-bg p-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-accent">Yours</p>
+          <p className="text-xs font-medium text-muted">Yours</p>
           <p className="mt-1.5 break-words text-sm text-fg">
             <span className="font-bold">{twin.mine.title}</span>
             {twin.mine.purpose ? <span className="text-muted"> — {twin.mine.purpose}</span> : null}
@@ -120,7 +116,7 @@ export function TwinRow({
           ) : null}
         </div>
         <div className="border border-line bg-bg p-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-soft">Theirs</p>
+          <p className="text-xs font-medium text-muted">Theirs</p>
           <p className="mt-1.5 break-words text-sm text-fg">
             <span className="font-bold break-all">
               {twin.theirOwner.login}/{twin.theirs.title}
@@ -149,7 +145,7 @@ export function TwinRow({
         {outgoingPending ? (
           <p className="text-sm text-muted">Request sent — waiting for @{twin.theirOwner.login}</p>
         ) : incomingPending ? (
-          <p className="text-sm text-accent">They want to meet — check the panel above.</p>
+          <p className="sk-body text-muted">They want to meet — check the panel above.</p>
         ) : hasActiveMeet ? null : (
           <button
             type="button"
@@ -180,7 +176,7 @@ export function TwinRow({
           @{twin.theirOwner.login}
         </Link>
         {twin.theirs.url ? (
-          <Link href={twin.theirs.url} className="text-sm font-bold text-muted hover:text-accent" target="_blank" rel="noreferrer">
+          <Link href={twin.theirs.url} className="sk-link text-sm" target="_blank" rel="noreferrer">
             repo →
           </Link>
         ) : null}

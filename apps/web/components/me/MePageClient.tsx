@@ -384,18 +384,19 @@ export function MePageClient() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="sk-display text-[clamp(1.5rem,6vw,1.875rem)] break-all">@{data.user.login}</h1>
               {data.user.verified ? (
-                <Pill variant="mvp" className="normal-case">
+                <Pill variant="muted" className="gap-1">
+                  <span className="text-accent" aria-hidden>
+                    ✓
+                  </span>
                   verified
                 </Pill>
               ) : null}
             </div>
             {data.user.name ? <p className="font-medium text-muted">{data.user.name}</p> : null}
           </div>
-          <div className="w-full sm:ml-auto sm:w-auto">
-            <sakuga-button type="button" variant="secondary" onClick={() => void handleLogout()}>
-              Log out
-            </sakuga-button>
-          </div>
+          <button type="button" className="sk-link-muted sm:ml-auto" onClick={() => void handleLogout()}>
+            Log out
+          </button>
         </header>
 
         <MeetupsPanel
@@ -410,9 +411,7 @@ export function MePageClient() {
 
         <section ref={twinSectionRef} className="mt-12">
           <Kicker>/// MEET YOUR TWINS</Kicker>
-          <h2 className="sk-display text-[clamp(1.75rem,6vw,2.5rem)]">
-            Meet your <span className="sk-lime">twins.</span>
-          </h2>
+          <h2 className="sk-section-head">Meet your twins</h2>
           <p className="mt-2 text-sm text-muted">Ranked matches — someone else stopped at the same cliff.</p>
           <input
             type="search"
@@ -445,9 +444,7 @@ export function MePageClient() {
 
         <section className="mt-14">
           <Kicker>/// YOUR PROJECTS</Kicker>
-          <h2 className="sk-display text-[clamp(1.75rem,6vw,2.5rem)]">
-            Your <span className="sk-lime">halfbuilts.</span>
-          </h2>
+          <h2 className="sk-section-head">Your halfbuilts</h2>
           <p className="mt-2 text-sm text-muted">
             Up to seven on the graph. Stake to unlock the full Reviewer report.
           </p>
@@ -470,7 +467,7 @@ export function MePageClient() {
               <button
                 type="button"
                 onClick={() => setSkippedOpen((o) => !o)}
-                className="text-sm font-bold text-muted hover:text-accent"
+                className="sk-link-muted text-sm"
               >
                 {skippedOpen ? "Hide" : "Show"} skipped ({skipped.length})
               </button>

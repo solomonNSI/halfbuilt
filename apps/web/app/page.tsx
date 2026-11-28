@@ -22,9 +22,7 @@ export default function Home() {
           <span className="panel-head-tag">LOCAL</span>
         </div>
         <div className="panel-inner">
-          <h2 className="sk-display text-[clamp(1.5rem,6vw,2.25rem)]">
-            Dig up your <span className="sk-lime">repos.</span>
-          </h2>
+          <h2 className="sk-section-head">Dig up your repos</h2>
           <div className="mt-6">
             <LandingForm />
           </div>

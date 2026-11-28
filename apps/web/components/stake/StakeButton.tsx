@@ -105,11 +105,8 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
 
   if (project.activeStake?.status === "active") {
     return (
-      <div ref={rootRef} className={hot ? "outline outline-1 outline-accent" : undefined}>
-        <Link
-          href={`/stake/${project.activeStake.id}`}
-          className="inline-flex min-h-11 items-center font-[family-name:var(--font-display)] text-lg font-black uppercase leading-none tracking-tight text-accent"
-        >
+      <div ref={rootRef} className={hot ? "outline outline-1 outline-line" : undefined}>
+        <Link href={`/stake/${project.activeStake.id}`} className="sk-link text-base">
           Reviving
         </Link>
       </div>
@@ -121,7 +118,7 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
   return (
     <div
       ref={rootRef}
-      className={`stake-controls sk-terminal w-full min-w-0 max-w-full ${hot ? "outline outline-1 outline-accent" : ""}`}
+      className={`stake-controls sk-terminal w-full min-w-0 max-w-full ${hot ? "outline outline-1 outline-line" : ""}`}
     >
       <style>{HOST_FIT}</style>
       <SakugaScripts names={["button"]} />
@@ -133,14 +130,14 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
         <span className="panel-head-tag">Mollie test</span>
       </div>
       <div className="panel-inner flex flex-col gap-4">
-        <p className="font-[family-name:var(--font-display)] text-[clamp(1.6rem,6vw,2.1rem)] font-black uppercase leading-[0.9] tracking-tight text-fg">
-          Put <span className="text-accent">€5</span> on yourself.
+        <p className="sk-display text-[clamp(1.6rem,6vw,2.1rem)]">
+          Put €5 on <span className="sk-lime">yourself.</span>
         </p>
-        <p className="font-[family-name:var(--font-display)] text-[clamp(2.5rem,10vw,3.25rem)] font-black leading-none text-accent">
+        <p className="font-[family-name:var(--font-display)] text-[clamp(2.5rem,10vw,3.25rem)] font-black leading-none text-fg">
           €{EUROS}
           <span className="font-mono text-[0.38em] font-normal text-muted">.00</span>
         </p>
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Finish within</p>
+        <p className="font-mono text-sm text-muted">Finish within</p>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Deadline">
           {([7, 14] as const).map((option) => (
             <button
@@ -149,8 +146,8 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
               aria-pressed={days === option}
               disabled={locked || busy}
               onClick={() => setDays(option)}
-              className={`min-h-11 border border-line px-2 font-mono text-sm uppercase ${
-                days === option ? "bg-accent text-on-accent" : "bg-bg text-fg"
+              className={`min-h-11 border px-2 font-mono text-sm ${
+                days === option ? "border-fg bg-bg text-fg" : "border-line bg-bg text-muted"
               }`}
             >
               {option} days
@@ -163,7 +160,7 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
             <button
               type="button"
               onClick={connectGithub}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-accent bg-accent px-3 font-mono text-sm text-on-accent sm:w-auto"
+              className="join-link w-full sm:w-auto"
             >
               <GithubMark />
               Connect GitHub
@@ -185,7 +182,7 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
             </sakuga-button>
           </>
         )}
-        {error ? <p className="font-mono text-sm text-accent">{error}</p> : null}
+        {error ? <p className="sk-error">{error}</p> : null}
       </div>
     </div>
   );

@@ -58,7 +58,7 @@ export function LandingForm() {
 
       <div className="flex w-full flex-col gap-5">
         {existingLogin ? (
-          <Link href="/me" className="join-link w-full justify-center sm:w-auto">
+          <Link href="/me" className="join-link-alt w-full sm:w-auto">
             Continue as @{existingLogin} →
           </Link>
         ) : null}

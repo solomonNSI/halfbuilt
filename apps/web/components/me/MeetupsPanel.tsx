@@ -86,7 +86,7 @@ function IncomingRequestCard({
         <span className="panel-head-tag">INCOMING</span>
       </div>
       <div className="panel-inner">
-        <p className="text-sm text-muted">
+        <p className="sk-body text-muted">
           @{meetup.fromUser.login} wants to meet at the wall about{" "}
           <span className="text-fg">{meetup.fromProject.title}</span> ×{" "}
           <span className="text-fg">{meetup.toProject.title}</span>
@@ -123,7 +123,7 @@ function ActiveMeetCard({
 
   if (meetup.status === "building") {
     return (
-      <article className="sk-terminal w-full border-accent">
+      <article className="sk-terminal w-full">
         <div className="panel-head">
           <span className="panel-head-title">
             <span className="panel-head-dot" aria-hidden />
@@ -138,7 +138,7 @@ function ActiveMeetCard({
           <p className="meet-now-prompt mt-4">{meetup.prompt}</p>
           <div className="mt-5 flex items-center justify-center gap-4">
             <Avatar src={self.avatarUrl} login={self.login} size="lg" />
-            <span className="text-2xl text-accent">↔</span>
+            <span className="text-2xl text-muted">↔</span>
             <Avatar src={partner.avatarUrl} login={partner.login} size="lg" />
           </div>
         </div>
@@ -147,7 +147,7 @@ function ActiveMeetCard({
   }
 
   return (
-    <article className="sk-terminal w-full border-accent">
+    <article className="sk-terminal w-full">
       <div className="panel-head">
         <span className="panel-head-title">
           <span className="panel-head-dot" aria-hidden />
@@ -162,14 +162,14 @@ function ActiveMeetCard({
         <p className="meet-now-prompt mt-4">{meetup.prompt}</p>
         <div className="mt-5 flex items-center justify-center gap-4">
           <Avatar src={self.avatarUrl} login={self.login} size="lg" />
-          <span className="text-2xl text-accent">↔</span>
+          <span className="text-2xl text-muted">↔</span>
           <Avatar src={partner.avatarUrl} login={partner.login} size="lg" />
         </div>
         {meetup.status === "accepted" ? (
           <div className="mt-6">
-            <sakuga-button type="button" disabled={busy} onClick={() => onMet()}>
+            <button type="button" disabled={busy} onClick={() => onMet()} className="join-link-alt w-full sm:w-auto">
               We met ✓
-            </sakuga-button>
+            </button>
           </div>
         ) : null}
         {meetup.status === "met" ? (
