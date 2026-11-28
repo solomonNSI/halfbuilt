@@ -17,6 +17,7 @@ export const COLORS = {
   dim: "#4f5a43",
   dimLite: "#637052",
   line: "#34382f",
+  owns: "#2a2f25",
   track: "#444a3c",
   shadow: "#1b2016",
   ink: "#0b0d0b",

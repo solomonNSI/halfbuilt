@@ -7,7 +7,7 @@ import type { GraphLink, GraphNode, GraphResponse, Stage, UserPublic } from "@ha
 import { TopNav } from "@/components/ui/TopNav";
 import { api } from "@/lib/api";
 import { fixtureGraph } from "@/components/wall/fixtures";
-import { STAGE_FILL } from "./stageColors";
+import { paintLinkLegend, paintPitchNode } from "./glyphs";
 
 const HalfbuiltGraph = dynamic(
   () => import("@/components/graph/HalfbuiltGraph").then((m) => m.HalfbuiltGraph),
@@ -119,9 +119,14 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
             setMiss(false);
             setSelectedId(node.id);
           }}
+          onBackgroundClick={() => {
+            setMiss(false);
+            setSelectedId(null);
+          }}
         />
+        <div className="pointer-events-none absolute inset-0 z-20">
         <form
-          className="absolute left-3 right-3 top-3 z-20 flex gap-2 md:right-auto md:w-[28rem]"
+          className="pointer-events-auto absolute left-3 right-3 top-3 flex gap-2 md:right-auto md:w-[28rem]"
           onSubmit={(event) => {
             event.preventDefault();
             search(query);
@@ -151,7 +156,7 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
           ) : null}
         </form>
         {miss ? (
-          <p className="absolute left-3 top-16 z-20 font-mono text-sm text-muted">No match in the room.</p>
+          <p className="pointer-events-none absolute left-3 top-16 font-mono text-sm text-muted">No match in the room.</p>
         ) : null}
         <Legend counts={counts} open={legendOpen} onToggle={() => setLegendOpen((v) => !v)} hidden={Boolean(selected)} />
         {selected ? (
@@ -164,6 +169,7 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
             onClose={() => setSelectedId(null)}
           />
         ) : null}
+        </div>
       </div>
     </main>
   );
@@ -181,7 +187,7 @@ function Legend({
   hidden: boolean;
 }) {
   return (
-    <div className={`fixed bottom-3 left-3 z-20 max-w-[18rem] ${hidden ? "max-md:hidden" : ""}`}>
+    <div className={`pointer-events-auto fixed bottom-3 left-3 z-20 max-w-[18rem] ${hidden ? "max-md:hidden" : ""}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -195,16 +201,16 @@ function Legend({
           <span className="font-mono text-sm lowercase text-fg">legend.md</span>
         </header>
         <div className="space-y-2 px-3 py-3 font-mono text-sm text-fg">
-          <Row swatch={<span className="inline-block size-3.5 rounded-full border border-fg" />} label="Person" />
-          <Row swatch={<Diamond color="#637052" />} label="Project" />
-          <Row swatch={<span className="inline-block size-3 rotate-45 border border-fg" />} label="Idea" />
-          <Row swatch={<Diamond color={STAGE_FILL.mvp} />} label="Mvp" />
-          <Row swatch={<Diamond color={STAGE_FILL.stalled} dashed />} label="Stalled" />
-          <Row swatch={<Diamond color={STAGE_FILL.shipped} />} label="Shipped" />
-          <Row swatch={<span className="inline-block size-3.5 animate-pulse rounded-full border-2 border-accent" />} label="Reviving" />
-          <Row swatch={<span className="inline-block size-3.5 rounded-full border border-dashed border-fg" />} label="Seed" />
-          <Row swatch={<span className="inline-block h-0.5 w-6 bg-[#849859]" />} label="Twin line" />
-          <Row swatch={<span className="inline-block h-px w-6 bg-line" />} label="Owns line" />
+          <Row swatch={<LegendMark mark={{ kind: "user", stage: null }} />} label="Person" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "mvp" }} />} label="Project" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "idea" }} />} label="Idea" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "mvp" }} />} label="Mvp" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "stalled" }} />} label="Stalled" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "shipped" }} />} label="Shipped" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "mvp", reviving: true }} />} label="Reviving" />
+          <Row swatch={<LegendMark mark={{ kind: "project", stage: "idea", seed: true }} />} label="Seed" />
+          <Row swatch={<LegendMark mark={{ link: "twin" }} />} label="Twin line" />
+          <Row swatch={<LegendMark mark={{ link: "owns" }} />} label="Owns line" />
           <p className="pt-1 text-muted">
             {counts.builders} builders · {counts.projects} projects · {counts.twins} twin links
           </p>
@@ -217,19 +223,72 @@ function Legend({
 function Row({ swatch, label }: { swatch: React.ReactNode; label: string }) {
   return (
     <p className="flex items-center gap-3">
-      <span className="flex w-7 justify-center">{swatch}</span>
+      <span className="flex h-8 w-8 items-center justify-center">{swatch}</span>
       {label}
     </p>
   );
 }
 
-function Diamond({ color, dashed = false }: { color: string; dashed?: boolean }) {
-  return (
-    <span
-      className={`inline-block size-3 rotate-45 border border-fg ${dashed ? "border-dashed" : ""}`}
-      style={{ background: color }}
-    />
-  );
+type LegendMarkSpec =
+  | { link: "twin" | "owns" }
+  | { kind: "user" | "project"; stage: Stage | null; seed?: boolean; reviving?: boolean };
+
+function LegendMark({ mark }: { mark: LegendMarkSpec }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const markRef = useRef(mark);
+  markRef.current = mark;
+  const pulses = "reviving" in mark && mark.reviving;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let frame = 0;
+    const draw = () => {
+      const current = markRef.current;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = 32;
+      const px = Math.round(size * dpr);
+      if (canvas.width !== px) {
+        canvas.width = px;
+        canvas.height = px;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      if ("link" in current) {
+        paintLinkLegend(ctx, size, current.link);
+      } else {
+        paintPitchNode(
+          ctx,
+          {
+            kind: current.kind,
+            label: current.kind === "user" ? "@hb" : "project",
+            stage: current.stage,
+            isSeed: Boolean(current.seed),
+            reviving: Boolean(current.reviving),
+            val: 4,
+            x: size / 2,
+            y: size / 2,
+          },
+          1,
+          {
+            alpha: 1,
+            hovered: false,
+            selected: false,
+            showLabel: false,
+            radius: current.kind === "user" ? 8 : 7,
+            now: Date.now(),
+          },
+        );
+      }
+      if ("reviving" in current && current.reviving) frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [pulses]);
+
+  return <canvas ref={ref} className="h-7 w-7 bg-bg" aria-hidden />;
 }
 
 function NodePanel({
@@ -253,7 +312,7 @@ function NodePanel({
   const mine = viewer?.id === node.userId;
 
   return (
-    <section className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto border border-line bg-panel shadow-[6px_6px_0_#1b2016] md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:max-h-[calc(100vh-8rem)] md:w-[24rem]">
+    <section className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto border border-line bg-panel shadow-[6px_6px_0_#1b2016] md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:max-h-[calc(100vh-8rem)] md:w-[24rem]">
       <header className="flex items-center gap-2 border-b border-line px-4 py-2">
         <span className="size-2 bg-fg" aria-hidden />
         <span className="font-mono text-sm lowercase text-fg">{node.kind === "project" ? "project.card" : "person.card"}</span>

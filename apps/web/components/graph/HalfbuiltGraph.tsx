@@ -12,6 +12,7 @@ import {
 import type { GraphLink, GraphNode, GraphResponse } from "@halfbuilt/shared";
 import ForceGraph2D from "react-force-graph-2d";
 import { playPon } from "@/components/wall/fx";
+import { drawnRadius, hitRadius, LABEL_ZOOM, nearestNode, nodeTooltip, paintPitchNode } from "./glyphs";
 import { COLORS } from "./stageColors";
 
 export type HalfbuiltGraphHandle = {
@@ -23,8 +24,17 @@ type ForceLink = GraphLink & { source: string | ForceNode; target: string | Forc
 
 type GraphApi = {
   centerAt: (x: number, y: number, ms?: number) => void;
-  zoom: (z: number, ms?: number) => void;
+  zoom: {
+    (scale: number, ms?: number): void;
+    (): number;
+  };
+  zoomToFit: (ms?: number, padding?: number) => void;
+  screen2GraphCoords: (x: number, y: number) => { x: number; y: number };
+  d3Force: (name: string) => unknown;
+  d3ReheatSimulation: () => void;
 };
+
+type DrawnLink = ForceLink & { __controlPoints?: number[] | null };
 
 type HalfbuiltGraphProps = {
   data: GraphResponse;
@@ -35,12 +45,32 @@ type HalfbuiltGraphProps = {
   className?: string;
   onProjectClick?: (projectId: string) => void;
   onNodeSelect?: (node: GraphNode) => void;
+  onBackgroundClick?: () => void;
 };
 
 const FONT = 'JetBrains, "Courier New", monospace';
 
 function linkEndpointId(endpoint: string | ForceNode): string {
   return typeof endpoint === "string" ? endpoint : endpoint.id;
+}
+
+function pitchLinkTone(
+  kind: ForceLink["kind"],
+  hot: boolean,
+): { color: string; dashed: boolean; alpha: number; width: number } {
+  if (hot) return { color: COLORS.lime, dashed: false, alpha: 1, width: 2.4 };
+  switch (kind) {
+    case "twin":
+      return { color: COLORS.soft, dashed: false, alpha: 0.5, width: 1.25 };
+    case "owns":
+      return { color: COLORS.owns, dashed: false, alpha: 1, width: 1 };
+    case "complements":
+      return { color: COLORS.line, dashed: true, alpha: 0.7, width: 1 };
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
 }
 
 function paintPlain(
@@ -155,11 +185,14 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
       className,
       onProjectClick,
       onNodeSelect,
+      onBackgroundClick,
     },
     ref,
   ) {
     const fgRef = useRef<GraphApi | null>(null);
     const boxRef = useRef<HTMLDivElement>(null);
+    const pressRef = useRef<{ x: number; y: number; id: number } | null>(null);
+    const fittedKey = useRef<string | null>(null);
     const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
     const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
@@ -201,7 +234,10 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
     const graphData = useMemo(
       () => ({
-        nodes: data.nodes.map((n) => ({ ...n })),
+        // Projects first so a person's photo paints on top of a neighbouring pie.
+        nodes: data.nodes
+          .map((n) => ({ ...n }))
+          .sort((a, b) => Number(a.kind === "user") - Number(b.kind === "user")),
         links: data.links.map((l) => ({ ...l })),
       }),
       [data],
@@ -209,6 +245,29 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
     const liveNodes = useRef(graphData.nodes);
     liveNodes.current = graphData.nodes;
+
+    const layoutKey = useMemo(() => data.nodes.map((node) => node.id).join("|"), [data.nodes]);
+
+    const owners = useMemo(() => {
+      const map = new Map<string, string>();
+      for (const node of data.nodes) {
+        if (node.kind === "user") map.set(node.userId, node.label);
+      }
+      return map;
+    }, [data.nodes]);
+
+    const litIds = useMemo(() => {
+      if (dimmed || !spotlightNodeId) return null;
+      const ids = new Set<string>([spotlightNodeId]);
+      if (partnerNodeId) ids.add(partnerNodeId);
+      for (const link of data.links) {
+        if (link.source === spotlightNodeId || link.target === spotlightNodeId) {
+          ids.add(link.source);
+          ids.add(link.target);
+        }
+      }
+      return ids;
+    }, [data.links, dimmed, partnerNodeId, spotlightNodeId]);
 
     const centerOnNode = useCallback((nodeId: string | null, durationMs = 800) => {
       if (!nodeId || !fgRef.current) return;
@@ -221,8 +280,26 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
     useImperativeHandle(ref, () => ({ centerOnNode }), [centerOnNode]);
 
+    const reheatedKey = useRef<string | null>(null);
     useEffect(() => {
-      if (!spotlightNodeId) return;
+      if (!interactive || size.width <= 0) return;
+      const fg = fgRef.current;
+      if (!fg) return;
+      const charge = fg.d3Force("charge") as { strength?: (value: number) => void } | undefined;
+      charge?.strength?.(-60);
+      const link = fg.d3Force("link") as { distance?: (value: (link: ForceLink) => number) => void } | undefined;
+      link?.distance?.((edge) => (edge.kind === "twin" ? 70 : 40));
+      if (reheatedKey.current === layoutKey) return;
+      reheatedKey.current = layoutKey;
+      fg.d3ReheatSimulation();
+    }, [interactive, layoutKey, size.height, size.width]);
+
+    useEffect(() => () => {
+      document.body.style.cursor = "";
+    }, []);
+
+    useEffect(() => {
+      if (!dimmed || !spotlightNodeId) return;
       let tries = 0;
       let raf = 0;
       const attempt = () => {
@@ -248,8 +325,39 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
       return () => cancelAnimationFrame(raf);
     }, [spotlightNodeId, partnerNodeId, dimmed]);
 
+    const chooseNode = useCallback(
+      (node: GraphNode, point: { x: number; y: number } | null) => {
+        if (point) playPon(point, "small");
+        if (onNodeSelect) onNodeSelect(node);
+        else if (node.kind === "project" && node.projectId && onProjectClick) onProjectClick(node.projectId);
+      },
+      [onNodeSelect, onProjectClick],
+    );
+
     const nodeCanvasObject = useCallback(
       (node: ForceNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
+        if (!dimmed) {
+          // force-graph 1.52 restores the canvas once per replaced node.
+          ctx.save();
+          const x = node.x;
+          const y = node.y;
+          if (x == null || y == null) return;
+          const img = avatarCache.current.get(node.id);
+          const avatar = img?.complete && img.naturalWidth > 0 ? img : null;
+          const hovered = node.id === hoverNodeId;
+          // A picked project dims the other pies. Faces stay put — that's how you see who is in the room.
+          const lit = node.kind === "user" || !litIds || litIds.has(node.id) || hovered;
+          paintPitchNode(ctx, { ...node, x, y }, globalScale, {
+            alpha: lit ? 1 : 0.15,
+            hovered,
+            selected: node.id === spotlightNodeId,
+            showLabel: node.kind === "user" && (globalScale >= LABEL_ZOOM || hovered),
+            avatar,
+          });
+          return;
+        }
+        // Same force-graph 1.52 restore: one unmatched save per node, including the wall.
+        ctx.save();
         if (node.x == null || node.y == null) return;
         const pulse = (Date.now() % 1400) / 1400;
         const isSpot = node.id === spotlightNodeId || node.id === partnerNodeId;
@@ -344,13 +452,64 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
         ctx.restore();
       },
-      [dimmed, graphData.nodes, hoverNodeId, interactive, partnerNodeId, spotlightNodeId],
+      [dimmed, graphData.nodes, hoverNodeId, interactive, litIds, partnerNodeId, spotlightNodeId],
     );
 
     const linkCanvasObject = useCallback(
       (link: ForceLink, ctx: CanvasRenderingContext2D, globalScale: number) => {
         const sid = linkEndpointId(link.source);
         const tid = linkEndpointId(link.target);
+        if (!dimmed) {
+          const src: ForceNode | undefined =
+            typeof link.source === "object"
+              ? link.source
+              : (graphData.nodes.find((n) => n.id === link.source) as ForceNode | undefined);
+          const tgt: ForceNode | undefined =
+            typeof link.target === "object"
+              ? link.target
+              : (graphData.nodes.find((n) => n.id === link.target) as ForceNode | undefined);
+          if (src?.x == null || src.y == null || tgt?.x == null || tgt.y == null) return;
+          const hot = sid === spotlightNodeId || tid === spotlightNodeId || sid === hoverNodeId || tid === hoverNodeId;
+          const tone = pitchLinkTone(link.kind, hot);
+          const faded = Boolean(spotlightNodeId) && !hot;
+          ctx.save();
+          ctx.globalAlpha = hot ? 1 : faded ? 0.15 : tone.alpha;
+          ctx.strokeStyle = tone.color;
+          ctx.lineWidth = tone.width / globalScale;
+          if (tone.dashed) ctx.setLineDash([3 / globalScale, 3 / globalScale]);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          const cps = (link as DrawnLink).__controlPoints;
+          if (cps && cps.length >= 2) ctx.quadraticCurveTo(cps[0], cps[1], tgt.x, tgt.y);
+          else ctx.lineTo(tgt.x, tgt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const showLabel = link.kind === "twin" && link.label && (sid === spotlightNodeId || tid === spotlightNodeId);
+          if (showLabel && link.label) {
+            const mid =
+              cps && cps.length >= 2
+                ? {
+                    x: 0.25 * src.x + 0.5 * cps[0] + 0.25 * tgt.x,
+                    y: 0.25 * src.y + 0.5 * cps[1] + 0.25 * tgt.y,
+                  }
+                : { x: (src.x + tgt.x) / 2, y: (src.y + tgt.y) / 2 };
+            ctx.globalAlpha = 1;
+            const fontSize = 11 / globalScale;
+            ctx.font = `500 ${fontSize}px ${FONT}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const textWidth = ctx.measureText(link.label).width;
+            const padX = 4 / globalScale;
+            const padY = 2 / globalScale;
+            ctx.fillStyle = COLORS.panel;
+            ctx.fillRect(mid.x - textWidth / 2 - padX, mid.y - fontSize / 2 - padY, textWidth + padX * 2, fontSize + padY * 2);
+            ctx.fillStyle = COLORS.chalk;
+            ctx.fillText(link.label, mid.x, mid.y);
+          }
+          ctx.restore();
+          return;
+        }
         const spot = spotlightNodeId === sid || spotlightNodeId === tid;
         const src: ForceNode | undefined =
           typeof link.source === "object"
@@ -390,7 +549,37 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
     );
 
     return (
-      <div ref={boxRef} className={`absolute inset-0 ${className ?? ""}`}>
+      <div
+        ref={boxRef}
+        className={`absolute inset-0 ${interactive ? "hb-graph" : ""} ${className ?? ""}`}
+        onPointerDown={(event) => {
+          if (!interactive || event.button !== 0) return;
+          pressRef.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+        }}
+        onPointerUp={(event) => {
+          if (!interactive) return;
+          const start = pressRef.current;
+          pressRef.current = null;
+          if (!start || start.id !== event.pointerId) return;
+          // d3-zoom treats any press-move as a drag, and force-graph then drops the click.
+          if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return;
+          const canvas = boxRef.current?.querySelector("canvas");
+          const fg = fgRef.current;
+          if (!canvas || !fg) return;
+          const rect = canvas.getBoundingClientRect();
+          const graphPoint = fg.screen2GraphCoords(event.clientX - rect.left, event.clientY - rect.top);
+          const scale = fg.zoom();
+          const zoom = typeof scale === "number" && scale > 0 ? scale : 1;
+          const hit = nearestNode(graphData.nodes, graphPoint.x, graphPoint.y, zoom);
+          if (hit) chooseNode(hit, { x: event.clientX, y: event.clientY });
+          else onBackgroundClick?.();
+        }}
+      >
+        {interactive ? (
+          <style>
+            {`.hb-graph .float-tooltip-kap{font-family:JetBrains,"Courier New",monospace;font-size:12px;color:#f0f1e9;background:#12150f;border:1px solid #34382f;border-radius:0;padding:4px 8px;pointer-events:none}`}
+          </style>
+        ) : null}
         {size.width > 0 && size.height > 0 ? (
         <ForceGraph2D
           ref={fgRef as never}
@@ -402,26 +591,45 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           autoPauseRedraw={false}
           nodeCanvasObject={nodeCanvasObject}
           nodeCanvasObjectMode={() => "replace"}
-          nodePointerAreaPaint={(node, color, ctx) => {
+          nodePointerAreaPaint={(node, color, ctx, globalScale) => {
+            ctx.save();
             const n = node as ForceNode;
             if (n.x == null || n.y == null) return;
-            const r = n.kind === "user" ? 16 : 18;
+            const scale = globalScale || 1;
+            const r = dimmed ? (n.kind === "user" ? 16 : 18) : hitRadius(n, scale, false);
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
             ctx.fill();
+            if (!dimmed && n.kind === "user" && scale >= LABEL_ZOOM) {
+              const labelY = n.y + drawnRadius(n, scale) + 11 / scale;
+              const halfW = Math.max(24, n.label.length * 3.3) / scale;
+              const halfH = 8 / scale;
+              ctx.fillRect(n.x - halfW, labelY - halfH, halfW * 2, halfH * 2);
+            }
           }}
+          nodeLabel={(node) => {
+            if (!interactive) return "";
+            const n = node as GraphNode;
+            return nodeTooltip(n, owners.get(n.userId) ?? null);
+          }}
+          linkCurvature={(link) => (!dimmed && (link as ForceLink).kind === "twin" ? 0.15 : 0)}
           linkCanvasObject={linkCanvasObject}
           linkCanvasObjectMode={() => "replace"}
           enableNodeDrag={interactive}
           enableZoomInteraction={interactive}
           enablePanInteraction={interactive}
-          cooldownTicks={dimmed ? 40 : 80}
-          onNodeClick={(node, event) => {
-            const n = node as GraphNode;
-            if (interactive) playPon({ x: event.clientX, y: event.clientY }, "small");
-            if (onNodeSelect) onNodeSelect(n);
-            else if (n.kind === "project" && n.projectId && onProjectClick) onProjectClick(n.projectId);
+          cooldownTicks={dimmed ? 40 : 120}
+          showPointerCursor={(obj) => Boolean(obj)}
+          onEngineStop={() => {
+            if (!interactive || !fgRef.current) return;
+            if (fittedKey.current === layoutKey) return;
+            fittedKey.current = layoutKey;
+            fgRef.current.zoomToFit(400, 60);
+          }}
+          onNodeClick={(node) => {
+            if (!interactive) return;
+            chooseNode(node as GraphNode, null);
           }}
           onLinkHover={(link) => {
             if (!interactive) return;
