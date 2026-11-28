@@ -27,7 +27,7 @@ Maps to **P0** user stories. Use a GitHub account with a few **public, non-fork*
 2. **Scan result** — When status is `done`, open **Your twins** (`/me`).
 
    **Expect:** Six projects pre-selected (up to seven); purposes and one-liners; twins list non-empty if others are on the graph (seed `@solomonNSI` helps).
-3. **Tweak graph** — Deselect one project, select another (stay at ≤3); optional confession on one project.
+3. **Tweak graph** — Deselect one project, select another (stay at ≤7); optional confession on one project.
 
    **Expect:** PATCH succeeds; twins refresh; selecting an 8th returns conflict in UI/API.
 4. **Project page** — Click a project → `/p/[id]`.
