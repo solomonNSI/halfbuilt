@@ -25,10 +25,10 @@ Maps to **P0** user stories. Use a GitHub account with a few **public, non-fork*
    **Expect:** Redirect into scan UI; progress advances; completes in ~20s with Reviewer messaging.
 
 2. **Scan result** — When status is `done`, open **Your twins** (`/me`).  
-   **Expect:** Up to three projects selected; purposes and one-liners; twins list non-empty if others are on the graph (seed `@solomonNSI` helps).
+   **Expect:** Six projects pre-selected (up to seven); purposes and one-liners; twins list non-empty if others are on the graph (seed `@solomonNSI` helps).
 
 3. **Tweak graph** — Deselect one project, select another (stay at ≤3); optional confession on one project.  
-   **Expect:** PATCH succeeds; twins refresh; selecting a 4th returns conflict in UI/API.
+   **Expect:** PATCH succeeds; twins refresh; selecting an 8th returns conflict in UI/API.
 
 4. **Project page** — Click a project → `/p/[id]`.  
    **Expect:** Public summary and twins; full finishing report **hidden** until staked.
@@ -59,7 +59,7 @@ Maps to **P0** user stories. Use a GitHub account with a few **public, non-fork*
 |------|--------|----------------|
 | 0:00 | `/wall` on projector | “Every halfbuilt project has another half — this wall is the room’s heartbeat.” |
 | 0:15 | Laptop: join as **pre-staged** demo user (already seeded or quick join) | “No password — just your GitHub username. We read public READMEs only.” |
-| 0:35 | Scan completes → `/me` | “The **OpenAI Reviewer** ranks your repos; you pick three; these are your **twins** — who’s building the same thing.” |
+| 0:35 | Scan completes → `/me` | “The **OpenAI Reviewer** ranks your repos; you keep 6 or 7; these are your **twins** — who’s building the same thing.” |
 | 0:50 | Open one twin → `/p/[id]` | “Purpose and stage are free; the finishing plan unlocks when you put money on follow-through.” |
 | 1:00 | **Stake** → OAuth → Mollie **Paid** (test card) | “€5 test stake — prove it’s you, pick a deadline. Miss it, money stays in the pot.” |
 | 1:15 | `/wall` spotlight | “Now it’s **reviving** with a countdown everyone can see.” |
@@ -152,7 +152,7 @@ Copy OAuth callback for local: `http://localhost:3000/auth/github/callback` — 
 |------|----------------|----------|
 | Unknown username | Join `this-user-does-not-exist-zzz` | `404` `GITHUB_USER_NOT_FOUND` |
 | No qualifying repos | Join account with no public non-fork pushes in 3y | Scan `done`, zero or few projects |
-| 4th selection | PATCH fourth `selected: true` | `409 CONFLICT` |
+| 8th selection | PATCH an eighth `selected: true` | `409 CONFLICT` |
 | Stake unverified | `POST /api/stakes` without OAuth | `403 VERIFY_REQUIRED` + `verifyUrl` |
 | Payment failed/canceled | Mollie test checkout → Failed/Canceled | Stake `failed`; can create new checkout |
 | Refund retry | Ship with Mollie glitch; poll stake page | `applyPaymentStatus` on poll; retry ship if `shipped` without refund id |

@@ -47,7 +47,7 @@
 
 ---
 
-### US-03 — Pre-select three projects on the graph
+### US-03 — Pre-select six projects on the graph (up to seven)
 
 **As a** room developer, **I want** the top three Reviewer-ranked projects pre-selected for the graph, **so that** I land on `/me` with twins already wired.
 
@@ -62,14 +62,14 @@
 
 ### US-04 — Swap selections and confess
 
-**As a** room developer, **I want** to change which three projects are on the graph and optionally add “Why did it die?”, **so that** the room sees the story I care about.
+**As a** room developer, **I want** to change which 6–7 projects are on the graph and optionally add “Why did it die?”, **so that** the room sees the story I care about.
 
 **Priority:** P0
 
 **Acceptance criteria**
 
 - **Given** fewer than three selected projects, **when** I set `selected: true` on another reviewed project, **then** it joins the graph and twins re-link.
-- **Given** three projects already selected, **when** I select a fourth, **then** the API returns **409 CONFLICT**.
+- **Given** seven projects already selected, **when** I select an eighth, **then** the API returns **409 CONFLICT**.
 - **Given** a selected project I own, **when** I PATCH a confession (≤280 chars), **then** it appears on the project summary and graph node.
 
 ---

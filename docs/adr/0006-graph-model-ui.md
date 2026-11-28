@@ -17,7 +17,7 @@ The pitch needs a memorable room view, but judges asked for a list-first product
 
 ## Consequences
 
-- ~300 nodes for ~100 people stays readable with 3 projects each.
+- ~800 nodes for ~100 people stays readable with 6–7 projects each ("6-7": six pre-selected, up to seven).
 - Edge reasons are precomputed (`label`, `whyTalk`), not generated on click.
 - Fixture `fixtures/graph.json` supports UI before API merge.
 
