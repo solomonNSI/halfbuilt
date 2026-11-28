@@ -1,13 +1,35 @@
 @import "tailwindcss";
 
+/* Sakuga look: white paper, navy ink, lavender + violet, pink accents. No orange. */
 @theme {
-  --color-bg: #0a0a0b;
-  --color-panel: #141416;
-  --color-line: #26262b;
-  --color-fg: #ededed;
-  --color-muted: #8a8a93;
-  --color-accent: #c6ff3d;
-  --color-reviving: #ff8a3d;
+  --color-bg: #fbfaff;
+  --color-panel: #ffffff;
+  --color-line: #e3e0f7;
+  --color-fg: #1d1a4a;
+  --color-ink: #1d1a4a;
+  --color-muted: #8580b0;
+  --color-accent: #8f8df7;
+  --color-soft: #b8b3ff;
+  --color-pink: #ff5fa8;
+  --color-reviving: #ff5fa8;
+  --color-track: #c9cbe0;
+
+  --font-display: "Avenir Next", Nunito, -apple-system, "Segoe UI", system-ui, sans-serif;
+  --shadow-sk: 6px 7px 0 #b8b3ff;
+  --shadow-sk-sm: 3px 4px 0 #b8b3ff;
+  --radius-sk: 15px;
+}
+
+:root {
+  --sk-ink: #1d1a4a;
+  --sk-pri: #8f8df7;
+  --sk-soft: #b8b3ff;
+  --sk-acc: #ff5fa8;
+  --sk-card: #ffffff;
+  --sk-dim: #8580b0;
+  --sk-track: #c9cbe0;
+  --sk-bw: 3.2px;
+  --sk-r: 15px;
 }
 
 html,
@@ -17,5 +39,5 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-soft) 55%, transparent);
 }
