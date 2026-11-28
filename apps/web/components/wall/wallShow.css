@@ -43,6 +43,24 @@
   animation: wall-squash 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+.wall-card-fit {
+  width: 100%;
+  max-width: 880px;
+  max-height: 100%;
+}
+
+@media (max-width: 1279px) {
+  .wall-card-fit {
+    zoom: 0.84;
+  }
+}
+
+@media (max-width: 860px) {
+  .wall-card-fit {
+    zoom: 0.7;
+  }
+}
+
 .wall-grain {
   background-image: radial-gradient(rgba(240, 241, 233, 0.07) 0.6px, transparent 0.7px);
   background-size: 3px 3px;

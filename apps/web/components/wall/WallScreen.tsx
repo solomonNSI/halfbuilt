@@ -108,25 +108,24 @@ export function WallScreen({ useFixture }: { useFixture: boolean }) {
   const cardKey = spotlight ? `${spotlightKey(spotlight)}:${tick}` : "empty";
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-bg text-fg">
+    <main className="fixed inset-0 overflow-hidden bg-bg text-fg">
       <div className="absolute inset-0">
         <HalfbuiltGraph
           data={graph}
           dimmed
           spotlightNodeId={focusNodeId}
-          className="pointer-events-none h-full w-full"
+          className="pointer-events-none"
         />
       </div>
       <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_70%_58%_at_50%_46%,rgba(11,13,11,0.78)_0%,rgba(11,13,11,0.3)_54%,rgba(11,13,11,0.05)_100%)]" />
       <div className="wall-grain pointer-events-none absolute inset-0 z-10" />
-      <WallHUD stats={wall.stats} fixture={fixtureMode} />
-      <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-16 pb-48 pt-28">
+      <WallHUD stats={wall.stats} fixture={fixtureMode}>
         {spotlight ? (
-          <div ref={cardRef} className="w-full max-w-[880px]">
+          <div ref={cardRef} className="wall-card-fit">
             <SpotlightCard key={cardKey} spotlight={spotlight} />
           </div>
         ) : null}
-      </div>
+      </WallHUD>
     </main>
   );
 }

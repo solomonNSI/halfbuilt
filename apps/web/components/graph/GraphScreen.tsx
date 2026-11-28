@@ -42,7 +42,7 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
   }, [useFixture]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-bg text-fg">
+    <main className="fixed inset-0 overflow-hidden bg-bg text-fg">
       <div className="wall-grain pointer-events-none absolute inset-0 z-10" />
       {fixtureMode ? (
         <div className="absolute left-6 top-6 z-20 border border-line bg-panel shadow-[6px_6px_0_#1b2016]">

@@ -88,8 +88,34 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
     ref,
   ) {
     const fgRef = useRef<GraphApi | null>(null);
+    const boxRef = useRef<HTMLDivElement>(null);
     const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
+    const [size, setSize] = useState({ width: 0, height: 0 });
     const avatarCache = useRef(new Map<string, HTMLImageElement>());
+
+    useEffect(() => {
+      const el = boxRef.current;
+      if (!el) return;
+      const apply = (width: number, height: number) => {
+        const next = {
+          width: Math.max(1, Math.round(width)),
+          height: Math.max(1, Math.round(height)),
+        };
+        setSize((prev) => (prev.width === next.width && prev.height === next.height ? prev : next));
+      };
+      const measure = () => {
+        const rect = el.getBoundingClientRect();
+        apply(rect.width || window.innerWidth, rect.height || window.innerHeight);
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      window.addEventListener("resize", measure);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", measure);
+      };
+    }, []);
 
     useEffect(() => {
       for (const node of data.nodes) {
@@ -256,9 +282,12 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
     );
 
     return (
-      <div className={className ?? "h-full w-full"}>
+      <div ref={boxRef} className={`absolute inset-0 ${className ?? ""}`}>
+        {size.width > 0 && size.height > 0 ? (
         <ForceGraph2D
           ref={fgRef as never}
+          width={size.width}
+          height={size.height}
           graphData={graphData as { nodes: ForceNode[]; links: ForceLink[] }}
           backgroundColor={COLORS.bg}
           nodeRelSize={1}
@@ -292,6 +321,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
             document.body.style.cursor = n ? "pointer" : "default";
           }}
         />
+        ) : null}
       </div>
     );
   },
