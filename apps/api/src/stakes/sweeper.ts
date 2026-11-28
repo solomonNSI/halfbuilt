@@ -1,21 +1,26 @@
 import { and, db, eq, lt, stakes } from "@halfbuilt/db";
-import { recordEvent } from "../lib/events";
+import { resolveMissed } from "./forfeit";
 
 const SWEEP_EVERY_MS = 10 * 60 * 1000;
 const BOOT_DELAY_MS = 30 * 1000;
 
-/** Active stakes whose deadline has passed become `missed` (the pot). */
+/** Active stakes whose deadline has passed become `missed` (a twin, or the room pot). */
 async function sweepMissedStakes(): Promise<void> {
   try {
-    const missed = await db
-      .update(stakes)
-      .set({ status: "missed" })
-      .where(and(eq(stakes.status, "active"), lt(stakes.deadlineAt, new Date())))
-      .returning();
-    for (const stake of missed) {
-      await recordEvent("missed", stake.userId, { projectId: stake.projectId, stakeId: stake.id });
+    const due = await db
+      .select()
+      .from(stakes)
+      .where(and(eq(stakes.status, "active"), lt(stakes.deadlineAt, new Date())));
+    let marked = 0;
+    for (const stake of due) {
+      try {
+        const missed = await resolveMissed(stake);
+        if (missed) marked += 1;
+      } catch (err) {
+        console.error(`stake sweeper failed for ${stake.id}`, err instanceof Error ? err.message : err);
+      }
     }
-    if (missed.length > 0) console.log(`stake sweeper: marked ${missed.length} missed`);
+    if (marked > 0) console.log(`stake sweeper: marked ${marked} missed`);
   } catch (err) {
     console.error("stake sweeper failed", err instanceof Error ? err.message : err);
   }

@@ -6,12 +6,14 @@ import {
   ShipChecks,
   ShipStakeRequest,
   ShipStakeResponse,
+  SimulateMissResponse,
   STAKE_AMOUNT_CENTS,
   StakeDetailResponse,
   Uuid,
 } from "@halfbuilt/shared";
+import { env } from "../env";
 import { recordEvent } from "../lib/events";
-import { conflict, HttpError, notFound, parse, send } from "../lib/http";
+import { conflict, forbidden, HttpError, notFound, parse, send } from "../lib/http";
 import { projectSummariesByIds, toProjectReport, toStakeSummary } from "../lib/serialize";
 import { currentUser, requireUser, requireVerified } from "../lib/session";
 import {
@@ -24,6 +26,7 @@ import {
   refundStakePayment,
 } from "../payments/mollie";
 import { evaluateShipChecks, shipCheckMessage } from "./checks";
+import { loadForfeitUser, loadTwinsAtStake, resolveMissed } from "./forfeit";
 
 const REPORT_STATUSES = new Set<Stake["status"]>(["active", "shipped", "refunded", "missed"]);
 
@@ -50,6 +53,27 @@ function storedChecks(stake: Stake): ShipChecks {
 async function reloadStake(id: string): Promise<Stake | null> {
   const rows = await db.select().from(stakes).where(eq(stakes.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+async function stakeDetail(stake: Stake) {
+  const summaries = await projectSummariesByIds([stake.projectId]);
+  const projectSummary = summaries[0];
+  if (!projectSummary) throw notFound("Project");
+
+  let report = null;
+  if (REPORT_STATUSES.has(stake.status)) {
+    const projectRows = await db.select().from(projects).where(eq(projects.id, stake.projectId)).limit(1);
+    const project = projectRows[0];
+    report = project ? toProjectReport(project) : null;
+  }
+
+  return {
+    stake: toStakeSummary(stake),
+    project: projectSummary,
+    report,
+    twinsAtStake: await loadTwinsAtStake(stake.projectId),
+    forfeitTo: await loadForfeitUser(stake.forfeitToUserId),
+  };
 }
 
 async function failPending(stakeId: string): Promise<void> {
@@ -226,22 +250,27 @@ stakesRouter.get("/:id", requireUser, async (req, res) => {
     if (again[0]) stake = again[0];
   }
 
-  const summaries = await projectSummariesByIds([stake.projectId]);
-  const projectSummary = summaries[0];
-  if (!projectSummary) throw notFound("Project");
+  send(res, StakeDetailResponse, await stakeDetail(stake));
+});
 
-  let report = null;
-  if (REPORT_STATUSES.has(stake.status)) {
-    const projectRows = await db.select().from(projects).where(eq(projects.id, stake.projectId)).limit(1);
-    const project = projectRows[0];
-    report = project ? toProjectReport(project) : null;
-  }
+stakesRouter.post("/:id/simulate-miss", requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const id = Uuid.parse(req.params.id);
+  const stake = await ownStake(user.id, id);
+  if (stake.status !== "active") throw conflict("Stake is not active");
+  if (!env.MOLLIE_API_KEY?.startsWith("test_")) throw forbidden("Simulate-miss only runs with a Mollie test key");
 
-  send(res, StakeDetailResponse, {
-    stake: toStakeSummary(stake),
-    project: projectSummary,
-    report,
-  });
+  const bumped = await db
+    .update(stakes)
+    .set({ deadlineAt: new Date(Date.now() - 1000) })
+    .where(and(eq(stakes.id, stake.id), eq(stakes.status, "active")))
+    .returning();
+  const ready = bumped[0];
+  if (!ready) throw conflict("Stake is not active");
+
+  const missed = (await resolveMissed(ready)) ?? (await reloadStake(stake.id));
+  if (!missed) throw notFound("Stake");
+  send(res, SimulateMissResponse, await stakeDetail(missed));
 });
 
 stakesRouter.post("/:id/ship", requireUser, async (req, res) => {

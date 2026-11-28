@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefOb
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { SkCard } from "@/components/sakuga/SkCard";
 import { applyPitchPalette, fxBurstAt, fxPuffAt, fxSfxAt } from "@/components/sakuga/fx";
+import { simulateMiss } from "@/components/stake/simulate-miss";
+import { TwinsAtStake } from "@/components/stake/TwinsAtStake";
 import { ApiRequestError, api } from "@/lib/api";
 
 function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
@@ -28,6 +30,21 @@ function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
     <p className="sk-display max-w-full text-[clamp(1.75rem,9vw,3.75rem)]">
       {days}d {pad(hours)}:{pad(minutes)}:{pad(seconds)}
     </p>
+  );
+}
+
+function MissedHeadline({ login }: { login: string | null }) {
+  if (login) {
+    return (
+      <>
+        Missed. <span className="text-accent">@{login}</span> takes your €5.
+      </>
+    );
+  }
+  return (
+    <>
+      Missed. €5 goes to the <span className="text-accent">room pot.</span>
+    </>
   );
 }
 
@@ -188,6 +205,9 @@ function StakeView({
   retrying,
   countdownRef,
   reportRef,
+  rehearsing,
+  rehearseError,
+  onRehearse,
 }: {
   detail: StakeDetailResponse;
   refundWarning: string | null;
@@ -197,6 +217,9 @@ function StakeView({
   retrying: boolean;
   countdownRef: RefObject<HTMLDivElement | null>;
   reportRef: RefObject<HTMLDivElement | null>;
+  rehearsing: boolean;
+  rehearseError: string | null;
+  onRehearse: () => void;
 }) {
   const { stake, report } = detail;
 
@@ -225,6 +248,12 @@ function StakeView({
             <BigCountdown deadlineAt={stake.deadlineAt} />
             <p className="mt-3 text-muted">Ship before the deadline and the €5 comes back.</p>
           </div>
+          <TwinsAtStake
+            twins={detail.twinsAtStake ?? []}
+            busy={rehearsing}
+            error={rehearseError}
+            onRehearse={onRehearse}
+          />
           <div ref={reportRef} className="min-w-0 w-full">
             <SkCard filename="reviewer / full report" tag="Mollie test">
               {writing ? (
@@ -245,7 +274,7 @@ function StakeView({
       return (
         <div className="flex flex-col gap-4">
           <p className="sk-display max-w-full break-words text-[clamp(1.8rem,8vw,2.6rem)]">
-            The pot <span className="text-accent">grows.</span>
+            <MissedHeadline login={detail.forfeitTo?.login ?? null} />
           </p>
           <Link href="/me" className="sk-link text-lg">
             Back to your projects
@@ -285,6 +314,10 @@ export default function StakePage() {
   const countdownRef = useRef<HTMLDivElement>(null);
   const celebrateRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const rehearsingRef = useRef(false);
+  const [rehearsing, setRehearsing] = useState(false);
+  const [rehearseError, setRehearseError] = useState<string | null>(null);
   const prevStatus = useRef<string | null>(null);
   const prevDeep = useRef<boolean | null>(null);
   const gogoPlayed = useRef(false);
@@ -356,6 +389,18 @@ export default function StakePage() {
   }, [detail]);
 
   useEffect(() => {
+    if (detail?.stake.status !== "missed") return;
+    const el = headlineRef.current;
+    if (!el) return;
+    const scale = Math.min(1, window.innerWidth / 800);
+    return playWhenReady(el, (target) => {
+      if (!window.SakugaFX) return;
+      fxSfxAt(target, "zuza");
+      fxBurstAt(target, { r: Math.round(140 * scale) });
+    });
+  }, [detail?.stake.status]);
+
+  useEffect(() => {
     if (!id || detail?.stake.status !== "active" || detail.report?.deep !== false) {
       setWriting(false);
       return;
@@ -423,6 +468,28 @@ export default function StakePage() {
     setRefundWarning(refundId ? null : "Mollie refund did not complete. The stake stays shipped.");
   }
 
+  async function rehearseMiss() {
+    if (!detail || rehearsingRef.current) return;
+    if (!window.confirm("Skip to the missed deadline? This stake will be marked missed.")) return;
+    rehearsingRef.current = true;
+    setRehearsing(true);
+    setRehearseError(null);
+    try {
+      const missed = await simulateMiss(detail.stake.id);
+      setDetail(missed);
+      try {
+        setDetail(await api.stake(detail.stake.id));
+      } catch {
+        // The missed stake is already on screen.
+      }
+    } catch (err) {
+      setRehearseError(err instanceof ApiRequestError ? err.message : "Could not skip the deadline.");
+    } finally {
+      rehearsingRef.current = false;
+      setRehearsing(false);
+    }
+  }
+
   async function retryRefund() {
     if (!detail?.stake.demoUrl) {
       setRefundWarning("No demo URL on this stake, so the refund can’t be retried from here.");
@@ -461,7 +528,7 @@ export default function StakePage() {
       <SakugaScripts names={["button"]} />
       <header className="min-w-0">
         <p className="sk-kicker">Stake to revive</p>
-        <h1 className="sk-display max-w-full break-words text-[clamp(2rem,8vw,3.25rem)]">
+        <h1 ref={headlineRef} className="sk-display max-w-full break-words text-[clamp(2rem,8vw,3.25rem)]">
           {detail?.stake.status === "active" ? (
             <>
               Back from the <span className="text-accent">dead.</span>
@@ -471,9 +538,7 @@ export default function StakePage() {
               You <span className="text-accent">shipped.</span>
             </>
           ) : detail?.stake.status === "missed" ? (
-            <>
-              The pot <span className="text-accent">grows.</span>
-            </>
+            <MissedHeadline login={detail.forfeitTo?.login ?? null} />
           ) : (
             <>
               Put <span className="text-accent">€5</span> on yourself.
@@ -508,6 +573,9 @@ export default function StakePage() {
             retrying={retrying}
             countdownRef={countdownRef}
             reportRef={reportRef}
+            rehearsing={rehearsing}
+            rehearseError={rehearseError}
+            onRehearse={() => void rehearseMiss()}
           />
         ) : null}
       </div>
