@@ -56,7 +56,7 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
     setError(null);
     try {
       const res = await api.createStake({ projectId: project.id, deadlineDays: nextDays }, "/me");
-      buttonRef.current?.done();
+      buttonRef.current?.done?.();
       window.location.href = res.checkoutUrl;
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === "VERIFY_REQUIRED") {

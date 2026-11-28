@@ -121,7 +121,7 @@ function ShipForm({
     setError(null);
     try {
       const result = await api.shipStake(stakeId, { demoUrl });
-      buttonRef.current?.done();
+      buttonRef.current?.done?.();
       const detail = await api.stake(stakeId);
       onShipped(detail, result.refundId);
     } catch (err) {

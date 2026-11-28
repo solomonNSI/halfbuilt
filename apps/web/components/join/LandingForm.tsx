@@ -31,7 +31,7 @@ export function LandingForm() {
     try {
       await api.join({ githubUsername: trimmed });
       const btn = buttonRef.current;
-      btn?.done();
+      btn?.done?.();
       if (btn) {
         fxBurstAt(btn, { r: 72 });
         fxSfxAt(btn, "don");

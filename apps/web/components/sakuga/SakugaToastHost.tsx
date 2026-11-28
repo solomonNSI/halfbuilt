@@ -12,10 +12,10 @@ export const SakugaToastHost = forwardRef<SakugaToastHostHandle>(function Sakuga
 
   useImperativeHandle(ref, () => ({
     show(message: string) {
-      elRef.current?.show(message);
+      elRef.current?.show?.(message);
     },
     hide() {
-      elRef.current?.hide();
+      elRef.current?.hide?.();
     },
   }));
 

@@ -15,6 +15,13 @@ const PLAYFUL: Record<string, string> = {
   failed: "The Reviewer tripped on a README.",
 };
 
+/** The custom element only gains set() once /sakuga-vfx/progress.js has loaded; until then fall back to the attribute. */
+function setProgress(el: SakugaProgressElement | null, value: number) {
+  if (!el) return;
+  if (typeof el.set === "function") el.set(value);
+  else el.setAttribute("value", String(value));
+}
+
 export function JoinPageClient() {
   const router = useRouter();
   const progressRef = useRef<SakugaProgressElement>(null);
@@ -32,7 +39,7 @@ export function JoinPageClient() {
         if (!doneFxRef.current) {
           doneFxRef.current = true;
           const bar = progressRef.current;
-          bar?.set(1);
+          setProgress(bar, 1);
           if (bar) {
             fxBurstAt(bar, { r: 64 });
             fxSfxAt(bar, "don");
@@ -57,15 +64,14 @@ export function JoinPageClient() {
   }, [poll]);
 
   useEffect(() => {
-    if (!scan || !progressRef.current) return;
-    const p = Math.min(1, Math.max(0, scan.progress / 100));
-    progressRef.current.set(p);
+    if (!scan) return;
+    setProgress(progressRef.current, Math.min(1, Math.max(0, scan.progress / 100)));
   }, [scan]);
 
   async function handleRescan() {
     setRescanBusy(true);
     doneFxRef.current = false;
-    progressRef.current?.reset();
+    progressRef.current?.reset?.();
     try {
       const status = await api.rescan();
       setScan(status);

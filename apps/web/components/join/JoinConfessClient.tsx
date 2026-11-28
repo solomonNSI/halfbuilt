@@ -64,7 +64,7 @@ export function JoinConfessClient() {
         }
       }
       const btn = btnRef.current;
-      btn?.done();
+      btn?.done?.();
       if (btn) {
         fxBurstAt(btn, { r: 48 });
         fxSfxAt(btn, "don");

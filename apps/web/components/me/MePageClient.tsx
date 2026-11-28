@@ -61,7 +61,7 @@ export function MePageClient() {
   const donPlayed = useRef(false);
 
   const showToast = useCallback((message: string) => {
-    toastRef.current?.show(message);
+    toastRef.current?.show?.(message);
   }, []);
 
   const refresh = useCallback(async () => {
