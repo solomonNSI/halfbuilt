@@ -30,7 +30,7 @@ Format: ~3 minutes on the interactive pitch (`/pitch`, fullscreen with **F**, **
 | 09 The wall | Space (or point at projector B) | "The wall is the room's view: every join, stake and ship gets the spotlight. Real builders only — five of my own repos are seeded and labelled, everything else came from this room today." |
 | 10 Close | — | "Halfbuilt plus halfbuilt equals built. halfbuilt.solomon.wtf — type your username, twenty seconds." |
 
-Optional line if you have 15 seconds: "When you find your twin, *Meet at the wall* gives you both one prompt — what already works, where you stopped, one thing to try together."
+Optional line if you have 15 seconds: "When you find your twin, you get a short chat and one prompt — what already works, where you stopped, one thing to try together. The wall is the public board. You can already find each other in the building."
 
 ## 60-second cut
 

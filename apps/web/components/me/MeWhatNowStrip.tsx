@@ -35,8 +35,8 @@ export function MeWhatNowStrip({
         n={1}
         done={meetDone}
         isCurrent={current === 1}
-        title="Meet a twin at the wall"
-        detail={meetDone ? "Done — you have a meet in progress." : "Request a meet from a twin row below."}
+        title="Message a twin"
+        detail={meetDone ? "Done — you have a chat open." : "Send a short note from a twin row below."}
         action={
           meetDone ? (
             <span className="me-step-badge">✓</span>

@@ -355,7 +355,7 @@ function NodePanel({
               ) : null}
               {viewer && !mine ? (
                 <Link href="/me#twins" className="bg-accent px-3 py-2 font-mono text-sm text-[#0b0d0b]">
-                  Meet at the wall
+                  Message them
                 </Link>
               ) : null}
             </div>

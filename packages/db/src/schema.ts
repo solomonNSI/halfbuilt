@@ -230,7 +230,7 @@ export const payments = pgTable(
   (t) => [index("payments_stake_idx").on(t.stakeId)],
 );
 
-/** "Meet at the wall": one request between two builders about a twin pair of projects. */
+/** A short chat between two builders about a twin pair of projects. */
 export const meetups = pgTable(
   "meetups",
   {

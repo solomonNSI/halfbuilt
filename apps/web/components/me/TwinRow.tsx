@@ -120,7 +120,7 @@ export function TwinRow({
       if (err instanceof ApiRequestError && err.code === "CONFLICT") {
         onMeetError?.("They haven't joined the room yet — share the QR.");
       } else if (err instanceof ApiRequestError && err.status === 501) {
-        onMeetError?.("Meet at the wall is rolling out — try again in a moment.");
+        onMeetError?.("Chat is rolling out — try again in a moment.");
       } else {
         onMeetError?.(err instanceof Error ? err.message : "Could not send meet request");
       }
@@ -185,7 +185,7 @@ export function TwinRow({
           {outgoingPending ? (
             <p className="text-sm text-muted">Request sent — waiting for @{twin.theirOwner.login}</p>
           ) : incomingPending ? (
-            <p className="sk-body text-muted">They want to meet — check the panel above.</p>
+            <p className="sk-body text-muted">They wrote you — check the panel above.</p>
           ) : hasActiveMeet ? null : (
             <button
               type="button"
@@ -194,7 +194,7 @@ export function TwinRow({
               title={!inRoom ? "Not in the room yet" : undefined}
               onClick={() => void requestMeet()}
             >
-              {busy ? "Sending…" : "Meet at the wall →"}
+              {busy ? "Sending…" : "Message them →"}
             </button>
           )}
           {!inRoom && !outgoingPending ? (

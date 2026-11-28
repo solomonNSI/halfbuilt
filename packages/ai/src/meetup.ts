@@ -4,7 +4,7 @@ import { callOpenAi, getClient, isBreakerOpen, isStubMode, ModelOutputError, req
 import { meetupResponseSchema, responseFormat } from "./schema";
 import { limitWords, pairTextOk, scrub } from "./text";
 
-/** One builder's half, as shown to the Reviewer when writing the "meet at the wall" prompt. */
+/** One builder's half, as shown to the Reviewer when writing the chat opener. */
 export type MeetupSide = {
   login: string;
   title: string;
@@ -19,11 +19,11 @@ export type MeetupSide = {
 
 export type MeetupPromptResult = { prompt: string; source: AiSource };
 
-const MEETUP_SYSTEM = `You write one sentence that puts two builders to work at the wall.
+const MEETUP_SYSTEM = `You write one sentence that opens a short chat between two builders.
 Refer to them only as @<their login> and @<your login> from the user message. Do not invent or reuse any other person.
 If what already works is a verb phrase, write "@<login> can …". If it is a noun phrase, write "@<login> has …".
 Say where one of them stopped, in plain words.
-End with one tiny thing they can try together in under 10 minutes, a smaller slice of what they already described.
+End with one tiny thing they can try together in under 10 minutes, a smaller slice of what they already described. They are already in the same building; do not send them to a wall or a place.
 At most 40 words. Exactly one sentence. No hype.
 Do not say "you both build X" or talk about a shared category.
 Do not invent a customer, place, or feature that their words do not already imply.`;
@@ -79,8 +79,8 @@ export function meetupFallback(a: MeetupSide, b: MeetupSide): string {
   const trial = focus ? `one ${focus}` : "one small piece";
   const stopped = stall(other);
   const sentence = stopped
-    ? `${lead(helper)}; ${stopped} — try ${trial} together at the wall.`
-    : `${lead(a)}; ${lead(b)} — try ${trial} together at the wall.`;
+    ? `${lead(helper)}; ${stopped} — try ${trial} together.`
+    : `${lead(a)}; ${lead(b)} — try ${trial} together.`;
   return limitWords(sentence.replace(/\s+/g, " ").trim(), 40);
 }
 
@@ -143,7 +143,7 @@ async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
   return prompt;
 }
 
-/** One concrete sentence: what each half already has, where one stopped, and one thing to try at the wall. */
+/** One concrete sentence: what each half already has, where one stopped, and one thing to try together. */
 export async function meetupPrompt(a: MeetupSide, b: MeetupSide): Promise<MeetupPromptResult> {
   if (isStubMode() || isBreakerOpen()) return { prompt: meetupFallback(a, b), source: "stub" };
   try {

@@ -153,7 +153,7 @@ export function NotificationBell({ user }: NotificationBellProps) {
           </div>
           <div className="notif-panel-body panel-inner">
             {incoming.length === 0 && accepted.length === 0 && outgoingWait.length === 0 ? (
-              <p className="text-sm text-muted">No meetups yet — tap Meet at the wall on a twin.</p>
+              <p className="text-sm text-muted">No chats yet — tap Message them on a twin.</p>
             ) : null}
 
             {incoming.map((m) => (
@@ -171,7 +171,7 @@ export function NotificationBell({ user }: NotificationBellProps) {
             {accepted.map((m) => (
               <div key={m.id} className="notif-item">
                 <Link href={meMeetupsHref} className="sk-link text-sm" onClick={() => setOpen(false)}>
-                  Meet @{partnerUser(m, user.id).login} at the wall
+                  Chat with @{partnerUser(m, user.id).login}
                 </Link>
                 {m.prompt ? (
                   <p className="notif-prompt">{m.prompt}</p>
@@ -215,7 +215,7 @@ function IncomingNotif({
   return (
     <article className="notif-item">
       <p className="text-sm text-fg">
-        @{fromLogin} wants to meet at the wall
+        @{fromLogin} wants to talk
       </p>
       <p className="text-sm text-muted">
         {theirProject.title} × {yourProject.title}

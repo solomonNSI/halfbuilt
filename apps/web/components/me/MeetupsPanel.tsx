@@ -100,7 +100,7 @@ function IncomingRequestCard({
       </div>
       <div className="panel-inner">
         <p className="sk-body text-muted">
-          @{meetup.fromUser.login} wants to meet at the wall about{" "}
+          @{meetup.fromUser.login} wants to talk about{" "}
           <span className="text-fg">{meetup.fromProject.title}</span> ×{" "}
           <span className="text-fg">{meetup.toProject.title}</span>
         </p>
@@ -145,7 +145,7 @@ function ActiveMeetCard({
             <span className="panel-head-dot" aria-hidden />
             meet.building
           </span>
-          <span className="panel-head-tag">WALL</span>
+          <span className="panel-head-tag">CHAT</span>
         </div>
         <div className="panel-inner text-center">
           <h2 className="meet-now-headline">
@@ -170,12 +170,12 @@ function ActiveMeetCard({
           <span className="panel-head-dot" aria-hidden />
           meet.now
         </span>
-        <span className="panel-head-tag">WALL</span>
-      </div>
-      <div className="panel-inner text-center">
-        <h2 className="meet-now-headline">
-          Meet <span className="sk-lime">@{partner.login}</span> at the wall.
-        </h2>
+          <span className="panel-head-tag">CHAT</span>
+        </div>
+        <div className="panel-inner text-center">
+          <h2 className="meet-now-headline">
+            Chat with <span className="sk-lime">@{partner.login}</span>
+          </h2>
         <p className="meet-now-prompt mt-4">{meetup.prompt}</p>
         <div className="mt-5 flex items-center justify-center gap-4">
           <Avatar src={self.avatarUrl} login={self.login} size="lg" />

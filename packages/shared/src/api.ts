@@ -218,7 +218,7 @@ export const ShipStakeResponse = z.object({
 });
 export type ShipStakeResponse = z.infer<typeof ShipStakeResponse>;
 
-// ── POST /api/meetups ── (session) "Meet at the wall" with a twin. Returns the existing open meetup for the pair if any.
+// ── POST /api/meetups ── (session) Open a short chat with a twin. Returns the existing open meetup for the pair if any.
 // 409 CONFLICT when the other builder hasn't joined Halfbuilt themselves (theirOwner.inRoom === false).
 export const CreateMeetupRequest = z.object({
   myProjectId: z.string().uuid(),

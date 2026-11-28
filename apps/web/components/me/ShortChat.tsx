@@ -58,7 +58,7 @@ export function ShortChat({
     <div className="mt-4 space-y-2 text-left">
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Short chat</p>
       {meetup.messages.length === 0 ? (
-        <p className="text-sm text-muted">Eight lines between you. Then it stops.</p>
+        <p className="text-sm text-muted">A few lines. You can find each other in the building.</p>
       ) : (
         <ul className="max-h-36 space-y-1 overflow-y-auto">
           {meetup.messages.map((message) => (
