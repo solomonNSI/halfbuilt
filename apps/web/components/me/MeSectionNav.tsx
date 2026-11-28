@@ -25,7 +25,8 @@ export function MeSectionNav({ tabs, active, onSelect }: MeSectionNavProps) {
             document.getElementById(tab.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         >
-          {tab.label} ({tab.count})
+          <span className="me-section-count">{tab.count}</span>
+          <span className="me-section-label">{tab.label}</span>
         </button>
       ))}
     </div>

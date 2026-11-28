@@ -509,7 +509,7 @@ export function MePageClient() {
       <SakugaScripts names={["toggle", "toast", "button"]} paletteBoot />
       <SakugaToastHost ref={toastRef} />
 
-      <main className="sk-page mx-auto min-h-screen w-full max-w-4xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
+      <main className="sk-page mx-auto min-h-screen w-full max-w-6xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
         <TopNav user={data.user} onLogout={() => void handleLogout()} />
 
         {verifyFailed ? (
@@ -561,12 +561,14 @@ export function MePageClient() {
           />
         </div>
 
+        <div className="me-body mt-8">
         <MeSectionNav
           tabs={sectionTabs}
           active={activeSection}
           onSelect={(id) => setActiveSection(id)}
         />
 
+        <div className="min-w-0">
         {visibleMeetups.length > 0 ? (
           <section
             id="meetups"
@@ -718,6 +720,8 @@ export function MePageClient() {
             <UnpushedForm onSubmit={handleUnpushed} />
           </div>
         </section>
+        </div>
+        </div>
       </main>
     </>
   );
