@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: secrets/.*\.enc\.yaml$
+    age: >-
+      age12m8e0w6tad6swqcxpljlerh98l2vx9zp638tfmcr4xq75v4wdy4qvg3a5a

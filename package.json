@@ -1,0 +1,19 @@
+{
+  "name": "halfbuilt",
+  "private": true,
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "db:up": "docker compose -f infra/compose.dev.yml up -d db",
+    "db:generate": "pnpm --filter @halfbuilt/db generate",
+    "db:migrate": "pnpm --filter @halfbuilt/db migrate",
+    "seed": "pnpm --filter @halfbuilt/api exec tsx ../../scripts/seed.ts",
+    "dev:secrets": "SOPS_AGE_KEY_FILE=${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt} sops exec-env secrets/dev.enc.yaml 'pnpm dev'"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3"
+  }
+}

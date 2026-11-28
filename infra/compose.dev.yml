@@ -1,0 +1,19 @@
+name: halfbuilt-dev
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: halfbuilt
+      POSTGRES_PASSWORD: halfbuilt
+      POSTGRES_DB: halfbuilt
+    ports:
+      - "5432:5432"
+    volumes:
+      - halfbuilt-dev-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U halfbuilt"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  halfbuilt-dev-pg:

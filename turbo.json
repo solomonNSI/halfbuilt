@@ -1,0 +1,36 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "GITHUB_TOKEN",
+    "SESSION_SECRET",
+    "GITHUB_OAUTH_CLIENT_ID",
+    "GITHUB_OAUTH_CLIENT_SECRET",
+    "GITHUB_OAUTH_CLIENT_ID_DEV",
+    "GITHUB_OAUTH_CLIENT_SECRET_DEV",
+    "GITHUB_OAUTH_CALLBACK_URL",
+    "MOLLIE_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENAI_REVIEW_MODEL",
+    "OPENAI_EMBED_MODEL",
+    "HALFBUILT_LLM_STUB",
+    "WEB_ORIGIN",
+    "API_ORIGIN",
+    "API_INTERNAL_URL",
+    "NODE_ENV",
+    "PORT"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}
