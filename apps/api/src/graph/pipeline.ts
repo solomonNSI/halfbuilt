@@ -83,7 +83,7 @@ export async function reviewAndLinkUser(
           message = `Failed ${project.repoFullName ?? project.title}`;
           console.error(message, err instanceof Error ? err.message : err);
           try {
-            await db.update(projects).set({ scanStatus: "failed" }).where(eq(projects.id, project.id));
+            await db.update(projects).set({ scanStatus: "failed", selected: false }).where(eq(projects.id, project.id));
           } catch (updateErr) {
             console.error(
               "failed to mark project failed",
@@ -178,6 +178,7 @@ async function reviewProject(project: Project): Promise<string> {
       scanStatus,
       readmeText: null,
       embedding,
+      ...(scanStatus === "skipped" ? { selected: false } : {}),
     })
     .where(eq(projects.id, project.id));
 

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { and, db, eq, inArray, projects, stakes, users, type Project, type User } from "@halfbuilt/db";
+import { and, db, eq, inArray, not, projects, stakes, users, type Project, type User } from "@halfbuilt/db";
 import {
   CreateUnpushedProjectRequest,
   CreateUnpushedProjectResponse,
@@ -46,7 +46,13 @@ async function selectedCount(userId: string): Promise<number> {
   const rows = await db
     .select({ id: projects.id })
     .from(projects)
-    .where(and(eq(projects.userId, userId), eq(projects.selected, true)));
+    .where(
+      and(
+        eq(projects.userId, userId),
+        eq(projects.selected, true),
+        not(inArray(projects.scanStatus, ["skipped", "failed"])),
+      ),
+    );
   return rows.length;
 }
 
