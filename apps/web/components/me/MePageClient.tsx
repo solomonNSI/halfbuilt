@@ -1,6 +1,6 @@
 "use client";
 
-import type { MeResponse } from "@halfbuilt/shared";
+import type { Meetup, MeResponse } from "@halfbuilt/shared";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
@@ -9,7 +9,9 @@ import { Pill } from "@/components/ui/Pill";
 import { ProjectCard } from "@/components/me/ProjectCard";
 import { TwinRow } from "@/components/me/TwinRow";
 import { UnpushedForm } from "@/components/me/UnpushedForm";
-import { MOCK_ME } from "@/components/me/mock";
+import { MeetupsPanel } from "@/components/me/MeetupsPanel";
+import { meetupForTwin } from "@/components/me/meetupUtils";
+import { MOCK_ME, MOCK_MEETUPS } from "@/components/me/mock";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { SakugaToastHost, type SakugaToastHostHandle } from "@/components/sakuga/SakugaToastHost";
 import { Kicker } from "@/components/ui/Kicker";
@@ -51,6 +53,8 @@ export function MePageClient() {
   const [twinQuery, setTwinQuery] = useState("");
   const [toggleBusyId, setToggleBusyId] = useState<string | null>(null);
   const [skippedOpen, setSkippedOpen] = useState(false);
+  const [meetups, setMeetups] = useState<Meetup[]>(mockMode ? MOCK_MEETUPS : []);
+  const [meetBusyId, setMeetBusyId] = useState<string | null>(null);
   const toastRef = useRef<SakugaToastHostHandle>(null);
   const twinSectionRef = useRef<HTMLElement>(null);
   const ponPlayed = useRef(false);
@@ -78,9 +82,29 @@ export function MePageClient() {
     }
   }, [mockMode]);
 
+  const refreshMeetups = useCallback(async () => {
+    if (mockMode) {
+      setMeetups(MOCK_MEETUPS);
+      return;
+    }
+    try {
+      const res = await api.meetups();
+      setMeetups(res.meetups);
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 501) return;
+    }
+  }, [mockMode]);
+
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    void refreshMeetups();
+  }, [refresh, refreshMeetups]);
+
+  useEffect(() => {
+    if (mockMode) return;
+    const id = window.setInterval(() => void refreshMeetups(), 4000);
+    return () => window.clearInterval(id);
+  }, [mockMode, refreshMeetups]);
 
   useEffect(() => {
     if (mockMode || !data || !shouldPoll(data)) return;
@@ -163,6 +187,35 @@ export function MePageClient() {
     }
   }
 
+  async function handleWhatWorks(id: string, whatWorks: string) {
+    const value = whatWorks.trim() || null;
+    const current = data?.projects.find((p) => p.id === id)?.whatWorks ?? null;
+    if (value === current) return;
+
+    if (mockMode) {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              projects: prev.projects.map((p) => (p.id === id ? { ...p, whatWorks: value } : p)),
+            }
+          : prev,
+      );
+      return;
+    }
+
+    try {
+      const updated = await api.patchProject(id, { whatWorks: value });
+      setData((prev) =>
+        prev
+          ? { ...prev, projects: prev.projects.map((p) => (p.id === id ? updated : p)) }
+          : prev,
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not save what works");
+    }
+  }
+
   async function handleConfession(id: string, confession: string) {
     const value = confession.trim() || null;
     const current = data?.projects.find((p) => p.id === id)?.confession ?? null;
@@ -199,6 +252,99 @@ export function MePageClient() {
     }
     const created = await api.createUnpushedProject({ title, description });
     setData((prev) => (prev ? { ...prev, projects: [...prev.projects, created] } : prev));
+  }
+
+  function upsertMeetup(next: Meetup) {
+    setMeetups((prev) => {
+      const rest = prev.filter((m) => m.id !== next.id);
+      return [next, ...rest];
+    });
+  }
+
+  async function handleMeetAccept(id: string) {
+    setMeetBusyId(id);
+    try {
+      if (mockMode) {
+        setMeetups((prev) =>
+          prev.map((m) =>
+            m.id === id ? { ...m, status: "accepted", acceptedAt: new Date().toISOString() } : m,
+          ),
+        );
+        fxSfxAt(document.querySelector("main") as HTMLElement, "don");
+        return;
+      }
+      const res = await api.respondMeetup(id, { action: "accept" });
+      upsertMeetup(res.meetup);
+      const main = document.querySelector("main");
+      if (main) {
+        fxSfxAt(main as HTMLElement, "don");
+        fxBurstAt(main as HTMLElement, { r: 48 });
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not accept meetup");
+    } finally {
+      setMeetBusyId(null);
+    }
+  }
+
+  async function handleMeetDecline(id: string) {
+    setMeetBusyId(id);
+    try {
+      if (mockMode) {
+        setMeetups((prev) => prev.filter((m) => m.id !== id));
+        return;
+      }
+      const res = await api.respondMeetup(id, { action: "decline" });
+      setMeetups((prev) => prev.filter((m) => m.id !== res.meetup.id));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not decline meetup");
+    } finally {
+      setMeetBusyId(null);
+    }
+  }
+
+  async function handleMeetMet(id: string) {
+    setMeetBusyId(id);
+    try {
+      if (mockMode) {
+        setMeetups((prev) =>
+          prev.map((m) => (m.id === id ? { ...m, status: "met", metAt: new Date().toISOString() } : m)),
+        );
+        return;
+      }
+      const res = await api.progressMeetup(id, { status: "met" });
+      upsertMeetup(res.meetup);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not update meetup");
+    } finally {
+      setMeetBusyId(null);
+    }
+  }
+
+  async function handleMeetBuilding(id: string) {
+    setMeetBusyId(id);
+    try {
+      if (mockMode) {
+        setMeetups((prev) => prev.map((m) => (m.id === id ? { ...m, status: "building" } : m)));
+        const main = document.querySelector("main");
+        if (main) {
+          fxSfxAt(main as HTMLElement, "kachi");
+          fxBurstAt(main as HTMLElement, { r: 40 });
+        }
+        return;
+      }
+      const res = await api.progressMeetup(id, { status: "building" });
+      upsertMeetup(res.meetup);
+      const main = document.querySelector("main");
+      if (main) {
+        fxSfxAt(main as HTMLElement, "kachi");
+        fxBurstAt(main as HTMLElement, { r: 40 });
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not update meetup");
+    } finally {
+      setMeetBusyId(null);
+    }
   }
 
   async function handleLogout() {
@@ -252,6 +398,16 @@ export function MePageClient() {
           </div>
         </header>
 
+        <MeetupsPanel
+          meetups={meetups}
+          viewer={data.user}
+          busyId={meetBusyId}
+          onAccept={(id) => void handleMeetAccept(id)}
+          onDecline={(id) => void handleMeetDecline(id)}
+          onMet={(id) => void handleMeetMet(id)}
+          onBuilding={(id) => void handleMeetBuilding(id)}
+        />
+
         <section ref={twinSectionRef} className="mt-12">
           <Kicker>/// MEET YOUR TWINS</Kicker>
           <h2 className="sk-display text-[clamp(1.75rem,6vw,2.5rem)]">
@@ -273,7 +429,15 @@ export function MePageClient() {
               </div>
             ) : (
               filteredTwins.map((twin, i) => (
-                <TwinRow key={twin.edgeId} twin={twin} index={i} mockMode={mockMode} />
+                <TwinRow
+                  key={twin.edgeId}
+                  twin={twin}
+                  index={i}
+                  mockMode={mockMode}
+                  meetup={meetupForTwin(meetups, twin)}
+                  onMeetupChange={upsertMeetup}
+                  onMeetError={showToast}
+                />
               ))
             )}
           </div>
@@ -296,6 +460,7 @@ export function MePageClient() {
                 highlighted={stakeHighlight === p.id}
                 onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
                 onConfessionBlur={(id, text) => void handleConfession(id, text)}
+                onWhatWorksBlur={(id, text) => void handleWhatWorks(id, text)}
               />
             ))}
           </div>

@@ -15,7 +15,8 @@ export function JoinConfessClient() {
   const searchParams = useSearchParams();
   const mockMode = searchParams.get("mock") === "1";
   const [data, setData] = useState<MeResponse | null>(mockMode ? MOCK_ME : null);
-  const [text, setText] = useState("");
+  const [whatWorks, setWhatWorks] = useState("");
+  const [confession, setConfession] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const btnRef = useRef<SakugaButtonElement>(null);
@@ -44,16 +45,23 @@ export function JoinConfessClient() {
   }, [mockMode, router]);
 
   useEffect(() => {
-    if (topProject?.confession) setText(topProject.confession.slice(0, 180));
-  }, [topProject?.confession, topProject?.id]);
+    if (!topProject) return;
+    setWhatWorks((topProject.whatWorks ?? "").slice(0, 280));
+    setConfession((topProject.confession ?? "").slice(0, 280));
+  }, [topProject?.confession, topProject?.whatWorks, topProject?.id]);
 
   async function finish(redirectMock: boolean) {
     setBusy(true);
     setError(null);
     try {
-      const trimmed = text.trim();
-      if (!mockMode && topProject && trimmed) {
-        await api.patchProject(topProject.id, { confession: trimmed });
+      if (!mockMode && topProject) {
+        const w = whatWorks.trim() || null;
+        const c = confession.trim() || null;
+        const prevW = topProject.whatWorks?.trim() || null;
+        const prevC = topProject.confession?.trim() || null;
+        if (w !== prevW || c !== prevC) {
+          await api.patchProject(topProject.id, { whatWorks: w, confession: c });
+        }
       }
       const btn = btnRef.current;
       btn?.done();
@@ -65,7 +73,7 @@ export function JoinConfessClient() {
         router.push(redirectMock ? "/me?mock=1&don=1" : "/me?don=1");
       }, 700);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save confession");
+      setError(err instanceof Error ? err.message : "Could not save answers");
       setBusy(false);
     }
   }
@@ -74,9 +82,9 @@ export function JoinConfessClient() {
     <>
       <SakugaScripts names={["button"]} paletteBoot />
       <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:py-14">
-        <Kicker>/// STEP 3 / CONFESSION</Kicker>
-        <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">
-          Why did it <span className="sk-lime">die?</span>
+        <Kicker>/// STEP 3 / TWO QUESTIONS</Kicker>
+        <h1 className="sk-display text-[clamp(1.55rem,6vw,2.5rem)]">
+          What works? <span className="sk-lime">Where did you stop?</span>
         </h1>
         {topProject ? (
           <p className="text-sm text-muted">
@@ -92,19 +100,33 @@ export function JoinConfessClient() {
             </span>
             <span className="panel-head-tag">OPTIONAL</span>
           </div>
-          <div className="panel-inner">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value.slice(0, 180))}
-              maxLength={180}
-              rows={4}
-              placeholder="I spent three weekends picking a font."
-              className="sk-textarea"
-              disabled={!topProject}
-            />
-            <p className="mt-2 text-right text-xs text-muted">{text.length}/180</p>
+          <div className="panel-inner space-y-4">
+            <label className="block">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted">What already works?</span>
+              <textarea
+                value={whatWorks}
+                onChange={(e) => setWhatWorks(e.target.value.slice(0, 280))}
+                maxLength={280}
+                rows={3}
+                placeholder="Receipt photo → structured expenses, locally."
+                className="sk-textarea mt-2"
+                disabled={!topProject}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted">Where did you stop?</span>
+              <textarea
+                value={confession}
+                onChange={(e) => setConfession(e.target.value.slice(0, 280))}
+                maxLength={280}
+                rows={3}
+                placeholder="Never wired the dashboard import."
+                className="sk-textarea mt-2"
+                disabled={!topProject}
+              />
+            </label>
             {error ? <p className="sk-error">{error}</p> : null}
-            <div className="mt-4">
+            <div>
               <sakuga-button
                 ref={btnRef}
                 type="button"

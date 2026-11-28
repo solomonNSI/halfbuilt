@@ -1,4 +1,4 @@
-import type { MeResponse, ProjectDetailResponse } from "@halfbuilt/shared";
+import type { Meetup, MeResponse, ProjectDetailResponse } from "@halfbuilt/shared";
 
 const ISO = (offsetDays: number) =>
   new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).toISOString();
@@ -12,6 +12,8 @@ const MOCK_SEED_PROJECT = "c2000000-0000-4000-8000-000000000001";
 const MOCK_STAKE_ACTIVE = "d3000000-0000-4000-8000-000000000001";
 const MOCK_SEED_USER = "e4000000-0000-4000-8000-000000000001";
 const MOCK_TWIN_EDGE = "f5000000-0000-4000-8000-000000000001";
+const MOCK_MEETUP_INCOMING = "m1000000-0000-4000-8000-000000000001";
+const MOCK_MEETUP_ACCEPTED = "m1000000-0000-4000-8000-000000000002";
 
 export const MOCK_ME: MeResponse = {
   user: {
@@ -274,7 +276,7 @@ export const MOCK_ME: MeResponse = {
         avatarUrl: null,
         isSeed: false,
         verified: false,
-        inRoom: true,
+        inRoom: false,
       },
     },
   ],
@@ -325,3 +327,47 @@ export const MOCK_PROJECT_DETAIL: ProjectDetailResponse = {
 };
 
 export const MOCK_PROJECT_ID = MOCK_PROJECT_1;
+
+const mockTwin1 = MOCK_ME.twins[0]!;
+const mockTwin2 = MOCK_ME.twins[1]!;
+
+export const MOCK_MEETUPS: Meetup[] = [
+  {
+    id: MOCK_MEETUP_INCOMING,
+    status: "requested",
+    direction: "incoming",
+    fromUser: mockTwin1.theirOwner,
+    toUser: MOCK_ME.user,
+    fromProject: mockTwin1.theirs,
+    toProject: mockTwin1.mine,
+    prompt: "Compare webhook deploy paths — yours works locally, theirs needs auth.",
+    createdAt: ISO(-1),
+    acceptedAt: null,
+    metAt: null,
+  },
+  {
+    id: MOCK_MEETUP_ACCEPTED,
+    status: "accepted",
+    direction: "outgoing",
+    fromUser: MOCK_ME.user,
+    toUser: {
+      id: "e4000000-0000-4000-8000-000000000099",
+      login: "wall-cofounder",
+      name: "Wall cofounder",
+      avatarUrl: "https://avatars.githubusercontent.com/u/2?v=4",
+      isSeed: false,
+      verified: true,
+      inRoom: true,
+    },
+    fromProject: mockTwin2.mine,
+    toProject: {
+      ...mockTwin2.theirs,
+      id: "c2000000-0000-4000-8000-000000000099",
+      title: "sync-cli",
+    },
+    prompt: "You both have working parsers — agree on one export format at the wall.",
+    createdAt: ISO(-2),
+    acceptedAt: ISO(-1),
+    metAt: null,
+  },
+];

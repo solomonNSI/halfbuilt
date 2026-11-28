@@ -13,6 +13,7 @@ type ProjectCardProps = {
   project: ProjectSummary;
   onToggleSelected: (id: string, selected: boolean) => void;
   onConfessionBlur: (id: string, confession: string) => void;
+  onWhatWorksBlur: (id: string, whatWorks: string) => void;
   toggleBusy?: boolean;
   highlighted?: boolean;
 };
@@ -21,6 +22,7 @@ export function ProjectCard({
   project,
   onToggleSelected,
   onConfessionBlur,
+  onWhatWorksBlur,
   toggleBusy,
   highlighted,
 }: ProjectCardProps) {
@@ -72,17 +74,31 @@ export function ProjectCard({
         </div>
       ) : null}
 
-      <div className="mt-4">
-        <label className="text-[10px] font-bold uppercase tracking-widest text-muted">Why did it die?</label>
-        <textarea
-          key={project.id}
-          defaultValue={project.confession ?? ""}
-          maxLength={280}
-          rows={2}
-          placeholder="Optional confession…"
-          onBlur={(e) => onConfessionBlur(project.id, e.target.value)}
-          className="sk-textarea mt-2"
-        />
+      <div className="mt-4 space-y-4">
+        <label className="block">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted">What already works?</span>
+          <textarea
+            key={`${project.id}-works`}
+            defaultValue={project.whatWorks ?? ""}
+            maxLength={280}
+            rows={2}
+            placeholder="What runs today?"
+            onBlur={(e) => onWhatWorksBlur(project.id, e.target.value)}
+            className="sk-textarea mt-2"
+          />
+        </label>
+        <label className="block">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted">Where did you stop?</span>
+          <textarea
+            key={`${project.id}-stop`}
+            defaultValue={project.confession ?? ""}
+            maxLength={280}
+            rows={2}
+            placeholder="Where did momentum die?"
+            onBlur={(e) => onConfessionBlur(project.id, e.target.value)}
+            className="sk-textarea mt-2"
+          />
+        </label>
       </div>
 
       <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-3">
