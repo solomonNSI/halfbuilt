@@ -6,6 +6,8 @@ import {
   GraphResponse,
   JoinResponse,
   MeResponse,
+  MeetupResponse,
+  MeetupsResponse,
   PatchProjectResponse,
   ProjectDetailResponse,
   RescanResponse,
@@ -13,8 +15,11 @@ import {
   ShipStakeResponse,
   StakeDetailResponse,
   WallResponse,
+  type CreateMeetupRequest,
   type CreateStakeRequest,
   type CreateUnpushedProjectRequest,
+  type ProgressMeetupRequest,
+  type RespondMeetupRequest,
   type ErrorCode,
   type JoinRequest,
   type PatchProjectRequest,
@@ -73,6 +78,14 @@ export const api = {
   stake: (id: string) => request(StakeDetailResponse, `/api/stakes/${id}`),
   shipStake: (id: string, body: ShipStakeRequest) =>
     request(ShipStakeResponse, `/api/stakes/${id}/ship`, { method: "POST", body: json(body) }),
+  meetups: () => request(MeetupsResponse, "/api/meetups"),
+  /** 409 CONFLICT when the other builder hasn't joined Halfbuilt themselves. */
+  createMeetup: (body: CreateMeetupRequest) =>
+    request(MeetupResponse, "/api/meetups", { method: "POST", body: json(body) }),
+  respondMeetup: (id: string, body: RespondMeetupRequest) =>
+    request(MeetupResponse, `/api/meetups/${id}/respond`, { method: "POST", body: json(body) }),
+  progressMeetup: (id: string, body: ProgressMeetupRequest) =>
+    request(MeetupResponse, `/api/meetups/${id}/progress`, { method: "POST", body: json(body) }),
   logout: () => fetch("/auth/logout", { method: "POST", credentials: "include" }),
   verifyUrl: (returnTo: string) => `/auth/github?returnTo=${encodeURIComponent(returnTo)}`,
 };

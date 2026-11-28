@@ -3,3 +3,4 @@ export { isStubMode, reportModel, reviewerStatus } from "./openai";
 export { deepReviewRepo, reviewRepo } from "./review";
 export { embedText } from "./embed";
 export { pickTwins } from "./twins";
+export { meetupPrompt, type MeetupPromptResult, type MeetupSide } from "./meetup";
