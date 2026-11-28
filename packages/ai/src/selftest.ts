@@ -1,5 +1,6 @@
 import type { RepoFacts } from "@halfbuilt/shared";
-import { embedText, isStubMode, pickTwins, reviewRepo, reviewerStatus, type TwinCandidate } from "./index";
+import { deepReviewRepo, embedText, isStubMode, pickTwins, reportModel, reviewRepo, reviewerStatus, type TwinCandidate } from "./index";
+import { stubPickTwins } from "./twins";
 
 const DAY = 86_400_000;
 
@@ -125,6 +126,139 @@ const candidates: TwinCandidate[] = [
   },
 ];
 
+const labelPairs: Array<{ name: string; left: TwinCandidate; right: TwinCandidate }> = [
+  {
+    name: "dao-wallet",
+    left: {
+      projectId: "00000000-0000-4000-8000-000000000011",
+      ownerLogin: "ada",
+      title: "grant-dao",
+      purpose: "A crypto DAO for public goods grants.",
+      tags: ["dao", "ethereum"],
+      stack: ["Solidity"],
+      stage: "stalled",
+      pushedAt: "2022-03-01T00:00:00.000Z",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-000000000012",
+      ownerLogin: "noah",
+      title: "pocket-wallet",
+      purpose: "A web3 wallet for small NFT collections.",
+      tags: ["wallet", "web3"],
+      stack: ["TypeScript"],
+      stage: "stalled",
+      pushedAt: "2022-06-01T00:00:00.000Z",
+    },
+  },
+  {
+    name: "recommenders",
+    left: {
+      projectId: "00000000-0000-4000-8000-000000000013",
+      ownerLogin: "mia",
+      title: "film-picker",
+      purpose: "Recommends films from a short watch history.",
+      tags: ["recommender", "films"],
+      stack: ["Python"],
+      stage: "mvp",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-000000000014",
+      ownerLogin: "leo",
+      title: "shelf-rank",
+      purpose: "A book recommender that ranks what to read next.",
+      tags: ["recommender", "books"],
+      stack: ["Python"],
+      stage: "mvp",
+    },
+  },
+  {
+    name: "messaging",
+    left: {
+      projectId: "00000000-0000-4000-8000-000000000015",
+      ownerLogin: "ada",
+      title: "ping-sms",
+      purpose: "Sends a reminder SMS when a task is due.",
+      tags: ["reminder", "sms"],
+      stack: ["TypeScript"],
+      stage: "stalled",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-000000000016",
+      ownerLogin: "noah",
+      title: "hello-wa",
+      purpose: "A WhatsApp bot that nags you about open loops.",
+      tags: ["whatsapp", "bot"],
+      stack: ["Node.js"],
+      stage: "stalled",
+    },
+  },
+  {
+    name: "hooks",
+    left: {
+      projectId: "00000000-0000-4000-8000-000000000017",
+      ownerLogin: "mia",
+      title: "use-debounce",
+      purpose: "React hooks for debounced state.",
+      tags: ["react", "hooks"],
+      stack: ["TypeScript"],
+      stage: "mvp",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-000000000018",
+      ownerLogin: "leo",
+      title: "use-hover",
+      purpose: "A collection of React hooks for hover and focus.",
+      tags: ["react", "hooks"],
+      stack: ["TypeScript"],
+      stage: "mvp",
+    },
+  },
+  {
+    name: "games",
+    left: {
+      projectId: "00000000-0000-4000-8000-000000000019",
+      ownerLogin: "ada",
+      title: "dungeon-py",
+      purpose: "A Python roguelike game with a half-built map.",
+      tags: ["game"],
+      stack: ["Python"],
+      stage: "stalled",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-00000000001a",
+      ownerLogin: "noah",
+      title: "dungeon-js",
+      purpose: "A JavaScript puzzle game that never shipped.",
+      tags: ["game"],
+      stack: ["JavaScript"],
+      stage: "stalled",
+    },
+  },
+  {
+    name: "era",
+    left: {
+      projectId: "00000000-0000-4000-8000-00000000001b",
+      ownerLogin: "mia",
+      title: "ledger",
+      purpose: "Personal accounting spreadsheet.",
+      tags: [],
+      stack: ["Ruby"],
+      stage: "stalled",
+      pushedAt: "2021-04-01T00:00:00.000Z",
+    },
+    right: {
+      projectId: "00000000-0000-4000-8000-00000000001c",
+      ownerLogin: "leo",
+      title: "pantry",
+      purpose: "Kitchen inventory list.",
+      tags: [],
+      stack: ["Go"],
+      stage: "stalled",
+      pushedAt: "2021-08-01T00:00:00.000Z",
+    },
+  },
+];
+
 function words(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
@@ -133,6 +267,36 @@ function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
+if (!isStubMode()) {
+  const model = reportModel();
+  const deepStarted = Date.now();
+  const deep = await deepReviewRepo(stalled);
+  const deepMs = Date.now() - deepStarted;
+  console.log(
+    JSON.stringify(
+      {
+        deep: true,
+        model,
+        ms: deepMs,
+        source: deep.source,
+        stage: deep.review.stage,
+        oneLiner: deep.review.oneLiner,
+        missingToFinish: deep.review.missingToFinish,
+        finishingPlan: deep.review.finishingPlan,
+        whyItDied: deep.review.whyItDied,
+        otherHalf: deep.review.otherHalf,
+      },
+      null,
+      2,
+    ),
+  );
+  check(deep.source === "openai", "deep review fell back to stub");
+  check(deep.review.stage === "stalled", "deep review did not keep stalled");
+  check(deep.review.missingToFinish.length <= 3, "deep missingToFinish too long");
+  check(deep.review.finishingPlan.length <= 5, "deep finishingPlan too long");
+  check(deepMs < 90_000, `deep review too slow: ${deepMs}ms`);
+  console.log(`deep review ${deep.source} model ${model} in ${deepMs}ms`);
+} else {
 const started = Date.now();
 const stalledStarted = Date.now();
 const stalledReview = await reviewRepo(stalled);
@@ -213,4 +377,18 @@ if (!isStubMode() && stalledReview.source === "stub" && mvpReview.source === "st
   check(embedding === null, "quota path should skip embeddings");
 }
 
+const pairLabels = labelPairs.map((pair) => {
+  const picks = stubPickTwins(pair.left, [pair.right]);
+  const again = stubPickTwins(pair.left, [pair.right]);
+  const label = picks[0]?.label ?? "";
+  check(label.length > 0, `${pair.name} missing label`);
+  check(words(label) <= 6, `${pair.name} label over 6 words: ${label}`);
+  check(label.startsWith("both "), `${pair.name} label should start with both: ${label}`);
+  check(label !== "closest unfinished side project", `${pair.name} used the generic fallback`);
+  check(JSON.stringify(picks) === JSON.stringify(again), `${pair.name} label not deterministic`);
+  return { pair: pair.name, label, score: picks[0]?.score ?? null, whyTalk: picks[0]?.whyTalk ?? "" };
+});
+console.log(JSON.stringify({ pairLabels }, null, 2));
+
 console.log(`selftest ok in ${totalMs}ms`);
+}

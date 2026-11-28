@@ -70,7 +70,12 @@ export function fallbackOneLiner(verdict: Verdict, stage: Stage, days: number | 
 }
 
 /** Fact rules win over the model: empty, boilerplate, stalled, and shipped permission. */
-export function applyFactRules(facts: RepoFacts, review: ReviewerOutput, now = Date.now()): ReviewerOutput {
+export function applyFactRules(
+  facts: RepoFacts,
+  review: ReviewerOutput,
+  now = Date.now(),
+  opts?: { deep?: boolean },
+): ReviewerOutput {
   const days = daysSince(facts.pushedAt, now);
   let verdict = review.verdict;
   let stage = review.stage;
@@ -78,7 +83,7 @@ export function applyFactRules(facts: RepoFacts, review: ReviewerOutput, now = D
   let halfbuiltScore = review.halfbuiltScore;
   let lookingFor = review.lookingFor;
   let whyItDied = review.whyItDied.trim();
-  let oneLiner = limitWords(review.oneLiner, ONE_LINER_WORDS);
+  let oneLiner = opts?.deep ? review.oneLiner.trim() : limitWords(review.oneLiner, ONE_LINER_WORDS);
   let purpose = review.purpose.trim();
 
   if (isEmptyFacts(facts)) {
@@ -95,7 +100,8 @@ export function applyFactRules(facts: RepoFacts, review: ReviewerOutput, now = D
 
   if (days !== null && days >= STALLED_AFTER_DAYS) {
     stage = "stalled";
-    if (!/no push in \d+ days/i.test(whyItDied)) {
+    const alreadyMentionsGap = /no push in \d+ days/i.test(whyItDied) || new RegExp(`\\b${days} days\\b`, "i").test(whyItDied);
+    if (!alreadyMentionsGap) {
       whyItDied = `No push in ${days} days. ${whyItDied}`.trim();
     }
   } else if (stage === "shipped" && !canBeShipped(facts, percentBuilt, now)) {
