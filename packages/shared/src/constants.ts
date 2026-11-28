@@ -1,7 +1,9 @@
 export const SESSION_COOKIE = "hb_session";
 export const STAKE_AMOUNT_CENTS = 500;
 export const STAKE_DEADLINE_DAYS = [7, 14] as const;
-export const MAX_SELECTED_PROJECTS = 3;
+/** "6-7": six pre-selected on the graph, up to seven. */
+export const DEFAULT_SELECTED_PROJECTS = 6;
+export const MAX_SELECTED_PROJECTS = 7;
 export const MAX_REPOS_PER_USER = 15;
 export const STALLED_AFTER_DAYS = 60;
 export const README_MAX_CHARS = 6000;

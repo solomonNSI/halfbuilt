@@ -18,7 +18,7 @@ export const ReviewerOutput = z.object({
   /** One sentence: the collaborator or complementary project that would finish this. */
   otherHalf: z.string(),
   lookingFor: LookingFor,
-  /** 0-100: how "halfbuilt" (promising but unfinished) it is, used to pre-select the user's top 3. */
+  /** 0-100: how "halfbuilt" (promising but unfinished) it is, used to pre-select the user's top projects for the graph. */
   halfbuiltScore: z.number().int().min(0).max(100),
 });
 export type ReviewerOutput = z.infer<typeof ReviewerOutput>;

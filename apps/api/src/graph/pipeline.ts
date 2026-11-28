@@ -16,8 +16,8 @@ import {
   type Project,
 } from "@halfbuilt/db";
 import {
+  DEFAULT_SELECTED_PROJECTS,
   EMBEDDING_DIMENSIONS,
-  MAX_SELECTED_PROJECTS,
   ReviewerOutput,
   type RepoFacts,
   type TwinPick,
@@ -56,7 +56,7 @@ type StoredPick = {
 };
 
 /**
- * Review pending projects, pre-select the top 3 when the user has none selected,
+ * Review pending projects, pre-select the top DEFAULT_SELECTED_PROJECTS when the user has none selected,
  * then refresh twin edges for their selected projects.
  */
 export async function reviewAndLinkUser(
@@ -124,16 +124,19 @@ export async function linkUserProjects(userId: string): Promise<void> {
     .limit(1);
   const ownerLogin = owner?.login ?? "unknown";
 
-  for (const project of active) {
-    try {
-      await linkProject(project, ownerLogin);
-    } catch (err) {
-      console.error(
-        `link failed ${project.repoFullName ?? project.title}`,
-        err instanceof Error ? err.message : err,
-      );
-    }
-  }
+  // Each project only rewrites its own outgoing edges; OpenAI concurrency is capped inside @halfbuilt/ai.
+  await Promise.all(
+    active.map(async (project) => {
+      try {
+        await linkProject(project, ownerLogin);
+      } catch (err) {
+        console.error(
+          `link failed ${project.repoFullName ?? project.title}`,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }),
+  );
 }
 
 /** Re-run linking for every user who has at least one selected, reviewed project. */
@@ -247,7 +250,7 @@ async function selectTopIfNeeded(userId: string): Promise<void> {
     .from(projects)
     .where(and(eq(projects.userId, userId), eq(projects.scanStatus, "reviewed")));
   reviewed.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.id.localeCompare(b.id));
-  const ids = reviewed.slice(0, MAX_SELECTED_PROJECTS).map((row) => row.id);
+  const ids = reviewed.slice(0, DEFAULT_SELECTED_PROJECTS).map((row) => row.id);
   if (ids.length === 0) return;
   await db.update(projects).set({ selected: true }).where(inArray(projects.id, ids));
 }
