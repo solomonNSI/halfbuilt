@@ -424,7 +424,10 @@ body {
   top: calc(100% + 8px);
   right: 0;
   z-index: 50;
-  width: min(22rem, calc(100vw - 2rem));
+  /* .sk-terminal's max-width: 100% would clamp this to the bell button. */
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-width: none;
+  min-width: min(18rem, calc(100vw - 1.5rem));
   max-height: min(70vh, 24rem);
   display: flex;
   flex-direction: column;
@@ -481,6 +484,7 @@ body {
     right: 0;
     width: 100%;
     max-width: 100%;
+    min-width: 0;
     max-height: 72vh;
     border-radius: 0;
     border-left: 0;
