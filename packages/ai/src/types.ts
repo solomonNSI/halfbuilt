@@ -20,6 +20,10 @@ export type TwinCandidate = {
   topics?: string[];
   stage?: "idea" | "mvp" | "stalled" | "shipped" | null;
   pushedAt?: string | null;
+  /** "What already works?" */
+  whatWorks?: string | null;
+  /** "Where did you stop?" */
+  stoppedAt?: string | null;
 };
 
 export type TwinPickResult = { picks: TwinPick[]; source: AiSource };

@@ -1,5 +1,6 @@
 import type { RepoFacts } from "@halfbuilt/shared";
-import { deepReviewRepo, embedText, isStubMode, pickTwins, reportModel, reviewRepo, reviewerStatus, type TwinCandidate } from "./index";
+import { embedText, isStubMode, meetupPrompt, pickTwins, reviewModel, reviewRepo, reviewerStatus, type MeetupSide, type TwinCandidate } from "./index";
+import { meetupFallback } from "./meetup";
 import { stubPickTwins } from "./twins";
 
 const DAY = 86_400_000;
@@ -267,35 +268,45 @@ function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
+const mayaSide: MeetupSide = {
+  login: "maya",
+  title: "receipt-scan",
+  purpose: "Turns receipt photos into structured expenses.",
+  whatWorks: "turn a receipt photo into structured expenses",
+  stoppedAt: "no dashboard yet",
+  tags: ["receipts", "expenses"],
+  stack: ["TypeScript"],
+};
+const denizSide: MeetupSide = {
+  login: "deniz",
+  title: "freelancer-board",
+  purpose: "A freelancer dashboard for invoices.",
+  whatWorks: "a freelancer dashboard",
+  stoppedAt: "still types in every receipt",
+  tags: ["dashboard", "invoices"],
+  stack: ["TypeScript"],
+};
+
 if (!isStubMode()) {
-  const model = reportModel();
-  const deepStarted = Date.now();
-  const deep = await deepReviewRepo(stalled);
-  const deepMs = Date.now() - deepStarted;
+  const model = reviewModel();
+  const startedAt = Date.now();
+  const live = await meetupPrompt(mayaSide, denizSide);
+  const ms = Date.now() - startedAt;
   console.log(
     JSON.stringify(
       {
-        deep: true,
-        model,
-        ms: deepMs,
-        source: deep.source,
-        stage: deep.review.stage,
-        oneLiner: deep.review.oneLiner,
-        missingToFinish: deep.review.missingToFinish,
-        finishingPlan: deep.review.finishingPlan,
-        whyItDied: deep.review.whyItDied,
-        otherHalf: deep.review.otherHalf,
+        meetupStub: { source: "stub", prompt: meetupFallback(mayaSide, denizSide) },
+        meetupLive: { source: live.source, model, ms, prompt: live.prompt },
       },
       null,
       2,
     ),
   );
-  check(deep.source === "openai", "deep review fell back to stub");
-  check(deep.review.stage === "stalled", "deep review did not keep stalled");
-  check(deep.review.missingToFinish.length <= 3, "deep missingToFinish too long");
-  check(deep.review.finishingPlan.length <= 5, "deep finishingPlan too long");
-  check(deepMs < 90_000, `deep review too slow: ${deepMs}ms`);
-  console.log(`deep review ${deep.source} model ${model} in ${deepMs}ms`);
+  check(live.source === "openai", "meetup fell back to stub");
+  check(words(live.prompt) <= 40, `meetup prompt over 40 words: ${live.prompt}`);
+  check(live.prompt.toLowerCase().includes("@maya") && live.prompt.toLowerCase().includes("@deniz"), "meetup missed a login");
+  check(ms < 40_000, `meetup too slow: ${ms}ms`);
+  console.log(`meetup ${live.source} model ${model} in ${ms}ms`);
 } else {
 const started = Date.now();
 const stalledStarted = Date.now();
@@ -389,6 +400,63 @@ const pairLabels = labelPairs.map((pair) => {
   return { pair: pair.name, label, score: picks[0]?.score ?? null, whyTalk: picks[0]?.whyTalk ?? "" };
 });
 console.log(JSON.stringify({ pairLabels }, null, 2));
+
+const stubMeetup = await meetupPrompt(mayaSide, denizSide);
+const mayaProject: TwinCandidate = {
+  projectId: "00000000-0000-4000-8000-000000000021",
+  ownerLogin: "maya",
+  title: "receipt-scan",
+  purpose: "Turns receipt photos into structured expenses.",
+  tags: ["receipts", "expenses"],
+  stack: ["TypeScript"],
+  whatWorks: "turn a receipt photo into structured expenses",
+  stoppedAt: "no dashboard yet",
+};
+const denizProject: TwinCandidate = {
+  projectId: "00000000-0000-4000-8000-000000000022",
+  ownerLogin: "deniz",
+  title: "freelancer-board",
+  purpose: "A freelancer dashboard for invoices.",
+  tags: ["dashboard", "invoices"],
+  stack: ["TypeScript"],
+  whatWorks: "a freelancer dashboard",
+  stoppedAt: "still types in every receipt",
+};
+const otherParser: TwinCandidate = {
+  projectId: "00000000-0000-4000-8000-000000000023",
+  ownerLogin: "leo",
+  title: "receipt-bot",
+  purpose: "Another receipt parser with no dashboard gap.",
+  tags: ["receipts"],
+  stack: ["Python"],
+  whatWorks: "parse a folder of receipt images",
+  stoppedAt: "export to csv",
+};
+const complement = await pickTwins(mayaProject, [otherParser, denizProject]);
+console.log(
+  JSON.stringify(
+    {
+      meetup: { source: stubMeetup.source, prompt: stubMeetup.prompt },
+      complement: complement.picks.map((pick) => ({
+        projectId: pick.projectId,
+        label: pick.label,
+        score: pick.score,
+        whyTalk: pick.whyTalk,
+      })),
+    },
+    null,
+    2,
+  ),
+);
+check(stubMeetup.source === "stub", "stub meetup should not call openai");
+check(words(stubMeetup.prompt) <= 40, `stub meetup over 40 words: ${stubMeetup.prompt}`);
+check(stubMeetup.prompt.toLowerCase().includes("@maya") && stubMeetup.prompt.toLowerCase().includes("@deniz"), "stub meetup missed a login");
+check(stubMeetup.prompt.toLowerCase().includes("receipt"), "stub meetup should mention the receipt");
+check(/try /i.test(stubMeetup.prompt), "stub meetup should name something to try");
+check(complement.picks[0]?.projectId === denizProject.projectId, "complement should outrank the other receipt parser");
+check(words(complement.picks[0]?.label ?? "") <= 6, "complement label over 6 words");
+check(/try /i.test(complement.picks[0]?.whyTalk ?? ""), "complement whyTalk should say what to try");
+check(/has /i.test(complement.picks[0]?.whyTalk ?? "") && /needs /i.test(complement.picks[0]?.whyTalk ?? ""), "complement whyTalk should say who has and who needs");
 
 console.log(`selftest ok in ${totalMs}ms`);
 }

@@ -1,4 +1,8 @@
 import type { AiSource } from "@halfbuilt/shared";
+import { z } from "zod";
+import { callOpenAi, getClient, isBreakerOpen, isStubMode, ModelOutputError, requestOptions, reviewModel } from "./openai";
+import { meetupResponseSchema, responseFormat } from "./schema";
+import { limitWords, scrub } from "./text";
 
 /** One builder's half, as shown to the Reviewer when writing the "meet at the wall" prompt. */
 export type MeetupSide = {
@@ -15,15 +19,135 @@ export type MeetupSide = {
 
 export type MeetupPromptResult = { prompt: string; source: AiSource };
 
+const MEETUP_SYSTEM = `You write one sentence that puts two builders to work at the wall.
+Name both people as @login.
+If "what already works" is a verb phrase, write "@login can …". If it is a noun phrase, write "@login has …".
+Say where one of them stopped, in plain words. Never print the labels "whatWorks", "stoppedAt", "purpose", or "tags".
+End with one tiny thing they can try together in under 10 minutes, a smaller slice of what they already described.
+At most 40 words. Exactly one sentence. No hype.
+Do not say "you both build X" or talk about a shared category.
+Do not invent a customer, place, or feature that their words do not already imply.`;
+
+const MeetupReply = z.object({ prompt: z.string() });
+
+function loginOf(side: MeetupSide): string {
+  return side.login.replace(/^@/, "").trim() || "someone";
+}
+
+function clean(text: string | null | undefined): string {
+  return scrub(text ?? "").replace(/[.]+$/g, "").trim();
+}
+
+function lead(side: MeetupSide): string {
+  const login = loginOf(side);
+  const works = clean(side.whatWorks);
+  if (works) {
+    if (/^(a|an|the|their)\b/i.test(works)) return `@${login} has ${works}`;
+    return `@${login} can ${works}`;
+  }
+  return `@${login} has ${clean(side.purpose) || side.title}`;
+}
+
+function stall(side: MeetupSide): string | null {
+  const stopped = clean(side.stoppedAt);
+  if (!stopped) return null;
+  const login = loginOf(side);
+  if (/^(still|can't|cannot|doesn't|does not|keeps|manually)\b/i.test(stopped)) return `@${login} ${stopped}`;
+  return `@${login} stopped at ${stopped}`;
+}
+
+function focusWord(works: string, stopped: string): string | null {
+  const skip = new Set(["this", "that", "with", "from", "into", "your", "their", "have", "has", "still", "every", "turn", "into"]);
+  const words = `${works} ${stopped}`
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 4 && !skip.has(word));
+  const counts = new Map<string, number>();
+  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const shared = [...counts.entries()].filter((entry) => entry[1] >= 2).map((entry) => entry[0]);
+  shared.sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return shared[0] ?? words[0] ?? null;
+}
+
+/** Deterministic wall prompt when OpenAI is skipped. */
+export function meetupFallback(a: MeetupSide, b: MeetupSide): string {
+  const aHelpsB = Boolean(clean(a.whatWorks) && clean(b.stoppedAt));
+  const bHelpsA = Boolean(clean(b.whatWorks) && clean(a.stoppedAt));
+  const helper = bHelpsA && !aHelpsB ? b : a;
+  const other = helper === a ? b : a;
+  const focus = focusWord(clean(helper.whatWorks) || clean(helper.purpose), clean(other.stoppedAt) || clean(helper.stoppedAt));
+  const trial = focus ? `one ${focus}` : "one small piece";
+  const stopped = stall(other);
+  const sentence = stopped
+    ? `${lead(helper)}; ${stopped} — try ${trial} together at the wall.`
+    : `${lead(a)}; ${lead(b)} — try ${trial} together at the wall.`;
+  return limitWords(sentence.replace(/\s+/g, " ").trim(), 40);
+}
+
+function stripFences(content: string): string {
+  const trimmed = content.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return (fenced?.[1] ?? trimmed).trim();
+}
+
+function sideBrief(side: MeetupSide): string {
+  const works = clean(side.whatWorks);
+  const stopped = clean(side.stoppedAt);
+  return [
+    `@${loginOf(side)}`,
+    `project: ${side.title}`,
+    `what already works: ${works || clean(side.purpose) || side.title}`,
+    stopped ? `where they stopped: ${stopped}` : "where they stopped: (not said)",
+  ].join("\n");
+}
+
+async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
+  const completion = await getClient().chat.completions.create(
+    {
+      model: reviewModel(),
+      messages: [
+        { role: "system", content: MEETUP_SYSTEM },
+        {
+          role: "user",
+          content: `Write the one sentence for these two builders.\n\n${sideBrief(a)}\n\n${sideBrief(b)}`,
+        },
+      ],
+      response_format: responseFormat("meetup_prompt", meetupResponseSchema),
+    },
+    requestOptions(),
+  );
+  const content = completion.choices[0]?.message?.content;
+  if (!content) throw new ModelOutputError("empty meetup prompt");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(stripFences(content));
+  } catch {
+    throw new ModelOutputError("meetup prompt was not json");
+  }
+  const parsed = MeetupReply.safeParse(raw);
+  if (!parsed.success) throw new ModelOutputError("meetup prompt failed schema");
+  const prompt = limitWords(scrub(parsed.data.prompt), 40);
+  const lower = prompt.toLowerCase();
+  const sentences = prompt.split(/[.!?]/).filter((part) => part.trim().length > 0);
+  if (sentences.length > 1) throw new ModelOutputError("meetup prompt was more than one sentence");
+  if (/\b(whatworks|stoppedat|where they stopped)\b/i.test(prompt)) {
+    throw new ModelOutputError("meetup prompt echoed a field label");
+  }
+  if (!lower.includes(`@${loginOf(a).toLowerCase()}`) || !lower.includes(`@${loginOf(b).toLowerCase()}`)) {
+    throw new ModelOutputError("meetup prompt missed a login");
+  }
+  return prompt;
+}
+
 /**
  * One concrete sentence for both screens: what each half already has and one thing to try together right now.
  * e.g. "Maya can turn a receipt photo into structured expenses; Deniz still types every receipt into his dashboard — try one café receipt together."
  */
 export async function meetupPrompt(a: MeetupSide, b: MeetupSide): Promise<MeetupPromptResult> {
-  const aHas = a.whatWorks ?? a.purpose ?? a.title;
-  const bHas = b.whatWorks ?? b.purpose ?? b.title;
-  return {
-    prompt: `@${a.login} has ${aHas}; @${b.login} has ${bHas} — show each other where you stopped and try one thing together.`,
-    source: "stub",
-  };
+  if (isStubMode() || isBreakerOpen()) return { prompt: meetupFallback(a, b), source: "stub" };
+  try {
+    return { prompt: await callOpenAi(() => requestMeetup(a, b)), source: "openai" };
+  } catch {
+    return { prompt: meetupFallback(a, b), source: "stub" };
+  }
 }

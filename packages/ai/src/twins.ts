@@ -2,15 +2,15 @@ import { TWIN_LABEL_MAX_WORDS, TwinPick } from "@halfbuilt/shared";
 import { z } from "zod";
 import { callOpenAi, getClient, isBreakerOpen, isStubMode, ModelOutputError, requestOptions, reviewModel } from "./openai";
 import { responseFormat, twinResponseSchema } from "./schema";
-import { clampUnit, clip, hashString, limitWords, scrub } from "./text";
+import { GENERIC_TWIN, clampUnit, clip, hashString, limitWords, scrub, tokenize } from "./text";
 import type { TwinCandidate, TwinPickResult } from "./types";
 
-const TWIN_SYSTEM = `You match unfinished software projects with their twins: other people building the same kind of thing.
-Pick the 2 or 3 candidates that are genuinely similar. If only one is actually similar, return just that one.
-Ignore generic overlap such as ai, agent, llm, nextjs, react, saas, app, web.
-label: at most 6 words, in the style "both abandoned WhatsApp voice bots".
-whyTalk: one sentence on why these two people should talk.
-score: a number from 0 to 1.
+const TWIN_SYSTEM = `You match unfinished projects. Prefer a complement: one builder's whatWorks fills the other's stoppedAt.
+Same-thing overlap is the fallback, not the goal. Ignore generic overlap such as ai, agent, llm, nextjs, react, saas, app, web.
+Pick the 2 or 3 best candidates. If only one is real, return just that one.
+label: at most 6 words, about the concrete overlap ("both stuck on receipt photos"), not "both AI chatbots".
+whyTalk: one sentence in this shape: "Maya has a way to turn receipt photos into expenses, Deniz needs to stop typing every receipt — try one receipt together."
+score: 0 to 1, higher when whatWorks fills stoppedAt.
 Use only projectId values from the candidate list.`;
 
 /** Earlier entries are more specific. Keys are matched on word boundaries. */
@@ -52,12 +52,35 @@ const VERBS = ["abandoned", "chasing", "stuck on", "half-built", "parked"] as co
 
 const GENERIC_SCORE = 0.12;
 
-type MatchKind = "domain" | "stack" | "era" | "stage" | "none";
+type MatchKind = "complement" | "domain" | "stack" | "era" | "stage" | "none";
 
 function candidateText(candidate: TwinCandidate): string {
-  return [candidate.title, candidate.purpose, candidate.description ?? "", ...(candidate.topics ?? []), ...candidate.tags, ...candidate.stack]
+  return [
+    candidate.title,
+    candidate.purpose,
+    candidate.description ?? "",
+    candidate.whatWorks ?? "",
+    candidate.stoppedAt ?? "",
+    ...(candidate.topics ?? []),
+    ...candidate.tags,
+    ...candidate.stack,
+  ]
     .join(" ")
     .toLowerCase();
+}
+
+function detailTokens(text: string | null | undefined): string[] {
+  return tokenize(text ?? "").filter((token) => !GENERIC_TWIN.has(token));
+}
+
+function longestToken(tokens: string[]): string | null {
+  return [...tokens].sort((a, b) => b.length - a.length || a.localeCompare(b))[0] ?? null;
+}
+
+function sharedDetail(left: string | null | undefined, right: string | null | undefined): string[] {
+  const rightTokens = new Set(detailTokens(right));
+  const shared = detailTokens(left).filter((token) => rightTokens.has(token));
+  return [...new Set(shared)].sort((a, b) => b.length - a.length || a.localeCompare(b));
 }
 
 function mentions(text: string, key: string): boolean {
@@ -106,6 +129,11 @@ function bothLabel(phrase: string): string {
 }
 
 function labelFor(me: TwinCandidate, other: TwinCandidate, kind: MatchKind, noun: string | null): string {
+  if (kind === "complement" && noun) {
+    const verb = verbFor(me, other, noun);
+    const object = noun.endsWith("s") ? noun : `${noun}s`;
+    return bothLabel(`${verb} ${object}`);
+  }
   if (kind === "domain" && noun) return bothLabel(`${verbFor(me, other, noun)} ${noun}`);
   if (kind === "stack" && noun) {
     const stalled = me.stage === "stalled" && other.stage === "stalled";
@@ -121,7 +149,46 @@ function labelFor(me: TwinCandidate, other: TwinCandidate, kind: MatchKind, noun
   return "both unfinished side projects";
 }
 
+function plain(text: string | null | undefined): string {
+  return scrub(text ?? "").replace(/[.]+$/g, "").trim();
+}
+
+function hasClause(owner: string, works: string): string {
+  if (/^(a|an|the|their)\b/i.test(works)) return `${owner} has ${works}`;
+  return `${owner} has a way to ${works}`;
+}
+
+function needsClause(owner: string, stopped: string): string {
+  if (/^still\s+/i.test(stopped)) return `${owner} needs to move past this (${stopped})`;
+  return `${owner} needs ${stopped}`;
+}
+
+function concreteWhy(me: TwinCandidate, other: TwinCandidate): string | null {
+  const meWorks = plain(me.whatWorks);
+  const otherWorks = plain(other.whatWorks);
+  const meStop = plain(me.stoppedAt);
+  const otherStop = plain(other.stoppedAt);
+  const meFillsOther = sharedDetail(meWorks, otherStop);
+  const otherFillsMe = sharedDetail(otherWorks, meStop);
+  const meHelps = Boolean(meWorks && otherStop) && (meFillsOther.length > 0 || otherFillsMe.length === 0);
+  const otherHelps = Boolean(otherWorks && meStop) && otherFillsMe.length > 0;
+  if (meHelps && (!otherHelps || meFillsOther.length >= otherFillsMe.length)) {
+    const focus = meFillsOther[0] ?? longestToken(detailTokens(otherStop)) ?? "small piece";
+    return `${hasClause(me.ownerLogin, clip(meWorks, 80))}, ${needsClause(other.ownerLogin, clip(otherStop, 80))} — try one ${focus} together.`;
+  }
+  if (otherWorks && meStop) {
+    const focus = otherFillsMe[0] ?? longestToken(detailTokens(meStop)) ?? "small piece";
+    return `${hasClause(other.ownerLogin, clip(otherWorks, 80))}, ${needsClause(me.ownerLogin, clip(meStop, 80))} — try one ${focus} together.`;
+  }
+  if (meWorks && otherWorks) {
+    return `${hasClause(me.ownerLogin, clip(meWorks, 70))}, ${hasClause(other.ownerLogin, clip(otherWorks, 70))} — try one piece of that together.`;
+  }
+  return null;
+}
+
 function whyTalk(me: TwinCandidate, other: TwinCandidate, noun: string | null): string {
+  const concrete = concreteWhy(me, other);
+  if (concrete) return concrete;
   const mine = clip(scrub(me.purpose) || me.title, 80).replace(/[.!?]+$/g, "");
   const theirs = clip(scrub(other.purpose) || other.title, 80).replace(/[.!?]+$/g, "");
   const shared = noun ? `unfinished ${noun}` : "unfinished projects";
@@ -129,6 +196,13 @@ function whyTalk(me: TwinCandidate, other: TwinCandidate, noun: string | null): 
 }
 
 function matchOf(me: TwinCandidate, other: TwinCandidate): { kind: MatchKind; noun: string | null; score: number } {
+  const mineWorks = plain(me.whatWorks);
+  const otherWorks = plain(other.whatWorks);
+  const meFills = sharedDetail(mineWorks, other.stoppedAt);
+  const otherFills = sharedDetail(otherWorks, me.stoppedAt);
+  const complement = meFills.length >= otherFills.length ? meFills : otherFills;
+  const complementNoun = complement[0] ?? null;
+  if (complementNoun) return { kind: "complement", noun: complementNoun, score: 0.92 };
   const mine = candidateText(me);
   const theirs = candidateText(other);
   const sharedDomains = domainNouns(mine).filter((noun) => domainNouns(theirs).includes(noun));
@@ -176,7 +250,7 @@ export function stubPickTwins(me: TwinCandidate, candidates: TwinCandidate[]): T
     .map((candidate) => ({ candidate, ...matchOf(me, candidate) }))
     .sort((a, b) => b.score - a.score || a.candidate.projectId.localeCompare(b.candidate.projectId));
 
-  const strong = ranked.filter((item) => item.kind === "domain" || item.kind === "stack");
+  const strong = ranked.filter((item) => item.kind === "complement" || item.kind === "domain" || item.kind === "stack");
   const medium = ranked.filter((item) => item.kind === "era" || item.kind === "stage");
   const chosen = strong.length > 0 ? strong.slice(0, 3) : medium.length > 0 ? medium.slice(0, 2) : ranked.slice(0, 1);
 
@@ -249,6 +323,8 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
               purpose: me.purpose,
               tags: me.tags,
               stack: me.stack,
+              whatWorks: me.whatWorks ?? null,
+              stoppedAt: me.stoppedAt ?? null,
             },
             candidates: candidates.map((candidate) => ({
               projectId: candidate.projectId,
@@ -257,6 +333,8 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
               purpose: candidate.purpose,
               tags: candidate.tags,
               stack: candidate.stack,
+              whatWorks: candidate.whatWorks ?? null,
+              stoppedAt: candidate.stoppedAt ?? null,
             })),
           }),
         },

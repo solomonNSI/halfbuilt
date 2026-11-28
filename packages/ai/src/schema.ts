@@ -52,8 +52,13 @@ const TwinResponse = z.object({
   picks: z.array(TwinPick).max(3),
 });
 
+const MeetupResponse = z.object({
+  prompt: z.string(),
+});
+
 export const reviewerResponseSchema = openAiSchema(ReviewerOutput);
 export const twinResponseSchema = openAiSchema(TwinResponse);
+export const meetupResponseSchema = openAiSchema(MeetupResponse);
 
 export function responseFormat(name: string, schema: Record<string, unknown>) {
   return {
