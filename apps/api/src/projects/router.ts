@@ -9,7 +9,7 @@ import {
   ProjectDetailResponse,
   Uuid,
 } from "@halfbuilt/shared";
-import { reviewAndLinkUser } from "../graph/pipeline";
+import { linkUserProjects, reviewAndLinkUser } from "../graph/pipeline";
 import { getTwinsForProject } from "../graph/twins";
 import { badRequest, conflict, forbidden, notFound, parse, send } from "../lib/http";
 import { projectSummariesByIds, toProjectReport, toUserPublic } from "../lib/serialize";
@@ -93,6 +93,11 @@ projectsRouter.patch("/:id", requireUser, async (req, res) => {
       ...(body.confession !== undefined ? { confession: body.confession } : {}),
     })
     .where(eq(projects.id, id));
+  if (body.selected !== undefined && body.selected !== project.selected) {
+    void linkUserProjects(user.id).catch((err: unknown) => {
+      console.error("relink after selection change failed", err instanceof Error ? err.message : err);
+    });
+  }
   send(res, PatchProjectResponse, await summaryFor(id));
 });
 
