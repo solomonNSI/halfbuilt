@@ -4,6 +4,7 @@ import { STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
 import { env } from "../env";
 import { recordEvent } from "../lib/events";
 import { HttpError } from "../lib/http";
+import { startDeepReview } from "../stakes/deep-review";
 
 const FAILED_PAYMENT_STATUSES = new Set(["failed", "canceled", "expired"]);
 
@@ -306,6 +307,7 @@ export async function applyPaymentStatus(molliePaymentId: string): Promise<void>
     if (activated.length > 0) {
       console.log(`stake ${stake.id} active until ${deadlineAt.toISOString()}`);
       await recordEvent("stake_active", stake.userId, { projectId: stake.projectId, stakeId: stake.id });
+      startDeepReview(stake.projectId);
     }
     return;
   }

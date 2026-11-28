@@ -25,7 +25,7 @@ function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <p className="font-[family-name:var(--font-display)] text-5xl font-extrabold italic leading-none tracking-tight text-ink sm:text-6xl">
+    <p className="max-w-full font-[family-name:var(--font-display)] text-[clamp(1.75rem,9vw,3.75rem)] font-extrabold italic leading-none tracking-tight text-ink">
       {days}d {pad(hours)}:{pad(minutes)}:{pad(seconds)}
     </p>
   );
@@ -41,7 +41,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 function ReportView({ report }: { report: ProjectReport }) {
   return (
-    <section className="flex flex-col gap-8">
+    <section className="flex w-full min-w-0 flex-col gap-8">
       <div>
         <Eyebrow>Why it died</Eyebrow>
         <p className="mt-2 border-l-[3px] border-pink pl-4 text-lg text-ink">{report.whyItDied}</p>
@@ -53,7 +53,7 @@ function ReportView({ report }: { report: ProjectReport }) {
           {report.missingToFinish.map((item) => (
             <li
               key={item}
-              className="flex items-start gap-3 rounded-[15px] border-[3px] border-ink bg-panel px-3 py-2 shadow-[var(--shadow-sk-sm)]"
+              className="flex w-full min-w-0 items-start gap-3 break-words rounded-[15px] border-2 border-ink bg-panel px-3 py-2 shadow-[2px_3px_0_#b8b3ff] sm:border-[3px] sm:shadow-[var(--shadow-sk-sm)]"
             >
               <span className="mt-0.5 font-extrabold text-accent" aria-hidden>
                 ☐
@@ -114,7 +114,7 @@ function ShipForm({
   }
 
   return (
-    <SkCard>
+    <SkCard className="w-full max-w-full max-sm:border-2 max-sm:p-4 max-sm:shadow-[2px_3px_0_#b8b3ff]">
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
         <label htmlFor="demo-url" className="font-[family-name:var(--font-display)] text-lg font-extrabold italic text-ink">
           Demo URL
@@ -127,9 +127,10 @@ function ShipForm({
           value={demoUrl}
           onChange={(event) => setDemoUrl(event.target.value)}
           placeholder="https://"
-          className="sk-input"
+          style={{ fontSize: 16 }}
+          className="sk-input w-full max-w-full text-base"
         />
-        <sakuga-button ref={buttonRef} type="submit" disabled={busy || demoUrl.trim().length === 0}>
+        <sakuga-button ref={buttonRef} type="submit" disabled={busy || demoUrl.trim().length === 0} className="stake-host">
           {busy ? "Checking…" : "Ship it"}
         </sakuga-button>
         {error ? <p className="font-semibold italic text-pink">{error}</p> : null}
@@ -151,12 +152,12 @@ function Celebration({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="font-[family-name:var(--font-display)] text-4xl font-extrabold italic leading-tight text-accent">
+      <p className="max-w-full font-[family-name:var(--font-display)] text-[clamp(1.75rem,8vw,2.25rem)] font-extrabold italic leading-tight text-accent">
         Shipped. €5 refunded via Mollie (test mode)
       </p>
       {refundWarning ? <p className="font-semibold italic text-pink">{refundWarning}</p> : null}
       {stake.status === "shipped" ? (
-        <sakuga-button type="button" disabled={retrying} onClick={onRetry}>
+        <sakuga-button type="button" disabled={retrying} onClick={onRetry} className="stake-host">
           {retrying ? "Retrying…" : "Retry refund"}
         </sakuga-button>
       ) : null}
@@ -175,24 +176,28 @@ function Celebration({
 function StakeView({
   detail,
   refundWarning,
+  writing,
   onShipped,
   onRetry,
   retrying,
   countdownRef,
+  reportRef,
 }: {
   detail: StakeDetailResponse;
   refundWarning: string | null;
+  writing: boolean;
   onShipped: (detail: StakeDetailResponse, refundId: string | null) => void;
   onRetry: () => void;
   retrying: boolean;
   countdownRef: RefObject<HTMLDivElement | null>;
+  reportRef: RefObject<HTMLDivElement | null>;
 }) {
   const { stake, report } = detail;
 
   switch (stake.status) {
     case "pending":
       return (
-        <p className="flex items-center gap-3 font-[family-name:var(--font-display)] text-2xl font-extrabold italic text-ink">
+        <p className="flex items-start gap-3 break-words font-[family-name:var(--font-display)] text-[clamp(1.25rem,5vw,1.5rem)] font-extrabold italic text-ink">
           <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-pink" aria-hidden />
           Waiting for Mollie to confirm your payment…
         </p>
@@ -200,7 +205,7 @@ function StakeView({
     case "failed":
       return (
         <div className="flex flex-col gap-4">
-          <p className="font-[family-name:var(--font-display)] text-3xl font-extrabold italic text-ink">
+          <p className="max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(1.6rem,7vw,1.875rem)] font-extrabold italic text-ink">
             This payment didn’t go through.
           </p>
           <Link href="/me" className="sk-link text-lg">
@@ -218,7 +223,14 @@ function StakeView({
             <BigCountdown deadlineAt={stake.deadlineAt} />
             <p className="mt-3 text-muted">Ship before the deadline and the €5 comes back.</p>
           </div>
-          {report ? <ReportView report={report} /> : <p className="text-muted">The Reviewer report isn’t on this project yet.</p>}
+          <div ref={reportRef} className="flex w-full min-w-0 flex-col gap-6">
+            {writing ? (
+              <p className="font-[family-name:var(--font-display)] text-[clamp(1.15rem,4.5vw,1.35rem)] font-extrabold italic text-accent">
+                The Reviewer (gpt-5.5) is writing your finishing plan…
+              </p>
+            ) : null}
+            {report ? <ReportView report={report} /> : <p className="text-muted">The Reviewer report isn’t on this project yet.</p>}
+          </div>
           <ShipForm stakeId={stake.id} onShipped={onShipped} />
         </div>
       );
@@ -230,7 +242,7 @@ function StakeView({
     case "missed":
       return (
         <div className="flex flex-col gap-4">
-          <p className="font-[family-name:var(--font-display)] text-4xl font-extrabold italic text-ink">
+          <p className="max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(1.75rem,8vw,2.25rem)] font-extrabold italic text-ink">
             Missed. €5 went to the pot.
           </p>
           <Link href="/me" className="sk-link text-lg">
@@ -270,8 +282,11 @@ export default function StakePage() {
   const [retrying, setRetrying] = useState(false);
   const countdownRef = useRef<HTMLDivElement>(null);
   const celebrateRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
   const prevStatus = useRef<string | null>(null);
+  const prevDeep = useRef<boolean | null>(null);
   const gogoPlayed = useRef(false);
+  const [writing, setWriting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -310,18 +325,75 @@ export default function StakePage() {
     if (previous === "pending" && status === "active") {
       const el = countdownRef.current;
       if (!el) return;
+      const scale = Math.min(1, window.innerWidth / 800);
       return playWhenReady(el, (target) => {
-        fxBurstAt(target, { r: 120 });
+        fxBurstAt(target, { r: Math.round(120 * scale) });
         fxSfxAt(target, "don");
       });
     }
     if (status === "refunded" && previous !== "refunded" && previous !== null) {
       const el = celebrateRef.current;
       if (!el) return;
+      const scale = Math.min(1, window.innerWidth / 800);
       return playWhenReady(el, (target) => {
-        fxBurstAt(target, { r: 150 });
+        fxBurstAt(target, { r: Math.round(150 * scale) });
         fxSfxAt(target, "don");
         fxPuffAt(target);
+      });
+    }
+    return undefined;
+  }, [detail]);
+
+  useEffect(() => {
+    if (!id || detail?.stake.status !== "active" || detail.report?.deep !== false) {
+      setWriting(false);
+      return;
+    }
+    setWriting(true);
+    let cancelled = false;
+    const started = Date.now();
+    let timer = 0;
+    const tick = () => {
+      timer = window.setTimeout(() => {
+        void (async () => {
+          if (cancelled) return;
+          if (Date.now() - started > 90_000) {
+            setWriting(false);
+            return;
+          }
+          try {
+            const next = await api.stake(id);
+            if (cancelled) return;
+            setDetail(next);
+            if (next.stake.status === "active" && next.report?.deep === false && Date.now() - started < 90_000) {
+              tick();
+              return;
+            }
+            setWriting(false);
+          } catch {
+            if (!cancelled && Date.now() - started < 90_000) tick();
+          }
+        })();
+      }, 3000);
+    };
+    tick();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, detail?.stake.status, detail?.report?.deep]);
+
+  useEffect(() => {
+    const deep = detail?.report?.deep ?? null;
+    const previous = prevDeep.current;
+    prevDeep.current = deep;
+    if (previous === false && deep === true) {
+      const el = reportRef.current;
+      if (!el) return;
+      const scale = Math.min(1, window.innerWidth / 800);
+      return playWhenReady(el, (target) => {
+        fxBurstAt(target, { r: Math.round(100 * scale) });
+        fxSfxAt(target, "kachi");
       });
     }
     return undefined;
@@ -360,13 +432,27 @@ export default function StakePage() {
   const title = detail?.project.title ?? "Stake";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 px-6 py-16 text-ink">
+    <main className="stake-mobile mx-auto flex min-h-screen w-full max-w-2xl min-w-0 flex-col gap-8 overflow-x-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] text-ink sm:px-6">
+      <style>{`
+        .stake-mobile sakuga-button { max-width: 100%; }
+        @media (max-width: 639px) {
+          .stake-mobile sakuga-button.stake-host {
+            display: block !important;
+            width: 100%;
+          }
+          .stake-mobile sakuga-button.stake-host::part(button) {
+            width: 100%;
+            min-height: 44px;
+            box-sizing: border-box;
+          }
+        }
+      `}</style>
       <SakugaScripts names={["button"]} />
-      <header>
+      <header className="min-w-0">
         <p className="font-[family-name:var(--font-display)] text-sm font-extrabold uppercase tracking-widest text-accent">
           Stake to revive
         </p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-5xl font-extrabold italic leading-none text-ink">
+        <h1 className="mt-2 max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(2rem,8vw,3rem)] font-extrabold italic leading-none text-ink">
           {title}
         </h1>
         {detail ? (
@@ -391,10 +477,12 @@ export default function StakePage() {
           <StakeView
             detail={detail}
             refundWarning={refundWarning}
+            writing={writing}
             onShipped={onShipped}
             onRetry={() => void retryRefund()}
             retrying={retrying}
             countdownRef={countdownRef}
+            reportRef={reportRef}
           />
         ) : null}
       </div>

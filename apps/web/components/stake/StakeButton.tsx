@@ -9,6 +9,28 @@ import { ApiRequestError, api } from "@/lib/api";
 
 const EUROS = (STAKE_AMOUNT_CENTS / 100).toFixed(0);
 
+const STAKE_FIT = `
+.stake-controls sakuga-radio,
+.stake-controls sakuga-button {
+  max-width: 100%;
+}
+@media (max-width: 639px) {
+  .stake-controls sakuga-radio,
+  .stake-controls sakuga-button {
+    display: block !important;
+    width: 100%;
+  }
+  .stake-controls sakuga-button::part(button) {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .stake-controls sakuga-radio::part(option) {
+    min-height: 44px;
+  }
+}
+`;
+
 function DeadlinePick({ days, onChange }: { days: 7 | 14; onChange: (days: 7 | 14) => void }) {
   const ref = useRef<HTMLElement>(null);
 
@@ -43,7 +65,7 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
     return (
       <Link
         href={`/stake/${project.activeStake.id}`}
-        className="font-[family-name:var(--font-display)] text-lg font-extrabold italic text-pink"
+        className="inline-flex min-h-11 items-center font-[family-name:var(--font-display)] text-lg font-extrabold italic text-pink"
       >
         reviving
       </Link>
@@ -76,7 +98,8 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
   const locked = project.scanStatus !== "reviewed";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="stake-controls flex w-full min-w-0 flex-col gap-3">
+      <style>{STAKE_FIT}</style>
       <SakugaScripts names={["button"]} />
       <Script src="/sakuga-vfx/radio.js" strategy="afterInteractive" />
       {locked ? null : <DeadlinePick days={days} onChange={pickDays} />}
