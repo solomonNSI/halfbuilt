@@ -315,6 +315,7 @@ function spotlightMeetup(
 
 function isMeetupKind(kind: EventKind): boolean {
   switch (kind) {
+    case "meetup_requested":
     case "meetup_accepted":
     case "building_together":
       return true;
