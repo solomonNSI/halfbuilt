@@ -22,7 +22,7 @@ type PlanId = (typeof PLANS)[number];
 export const PRO_PRICE_CENTS = 900;
 
 export const PLAN_PERKS = {
-  free: { priceCents: 0, repos: 5, graphSlots: 6, contacts: 3, messages: 8, modelLabel: "Standard reviewer" },
+  free: { priceCents: 0, repos: 5, graphSlots: 6, contacts: 0, messages: 8, modelLabel: "Standard reviewer" },
   pro: { priceCents: PRO_PRICE_CENTS, repos: 15, graphSlots: 12, contacts: 12, messages: 24, modelLabel: "Deep model" },
 } as const;
 

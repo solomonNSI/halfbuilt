@@ -89,7 +89,7 @@ export function PlansScreen() {
         Free to look. <span className="sk-lime">Pro</span> to go further.
       </h1>
       <p className="sk-prose-muted mt-3 max-w-xl">
-        The €5 stake is still the bet that you finish. Pro is a separate Mollie checkout for a stronger reviewer and a bigger room.
+        Joining is free. Messaging people, and adding private repos, is Pro. The €5 stake is still the bet that you finish.
       </p>
       {notice ? <p className="mt-4 text-sm text-fg">{notice}</p> : null}
       {error ? <p className="sk-error mt-4">{error}</p> : null}
@@ -100,11 +100,11 @@ export function PlansScreen() {
           price="€0"
           current={plan === "free"}
           lines={[
+            "Join the network and see your twins",
+            "Public repos only",
             PLAN_PERKS.free.modelLabel,
             `${PLAN_PERKS.free.repos} repos on the next scan`,
             `${PLAN_PERKS.free.graphSlots} projects on the graph`,
-            `Message ${PLAN_PERKS.free.contacts} people`,
-            `${PLAN_PERKS.free.messages}-line chats`,
           ]}
           action={user && plan === "free" ? <p className="text-sm text-muted">This is you.</p> : null}
         />
@@ -113,10 +113,11 @@ export function PlansScreen() {
           price={euros(PRO_PRICE_CENTS)}
           current={plan === "pro"}
           lines={[
+            "Message people in the room",
+            "Add private repos",
             PLAN_PERKS.pro.modelLabel,
             `${PLAN_PERKS.pro.repos} repos on the next scan`,
             `${PLAN_PERKS.pro.graphSlots} projects on the graph`,
-            `Message ${PLAN_PERKS.pro.contacts} people`,
             `${PLAN_PERKS.pro.messages}-line chats`,
           ]}
           action={

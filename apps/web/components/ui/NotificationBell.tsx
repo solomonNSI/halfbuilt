@@ -165,6 +165,7 @@ export function NotificationBell({ user }: NotificationBellProps) {
                 busy={busyId === m.id}
                 onAccept={() => void respond(m.id, "accept")}
                 onDecline={() => void respond(m.id, "decline")}
+                canMessage={mockMode || user.plan === "pro"}
               />
             ))}
 
@@ -200,6 +201,7 @@ function IncomingNotif({
   busy,
   onAccept,
   onDecline,
+  canMessage,
 }: {
   meetup: Meetup;
   viewerId: string;
@@ -207,6 +209,7 @@ function IncomingNotif({
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
+  canMessage: boolean;
 }) {
   const theirProject = meetup.fromProject;
   const yourProject = meetup.toProject;
@@ -223,9 +226,15 @@ function IncomingNotif({
       {meetup.prompt ? <p className="notif-prompt">{meetup.prompt}</p> : null}
       <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
       <div className="notif-actions">
-        <button type="button" className="join-link text-xs" disabled={busy} onClick={onAccept}>
-          {busy ? "…" : "Accept"}
-        </button>
+        {canMessage ? (
+          <button type="button" className="join-link text-xs" disabled={busy} onClick={onAccept}>
+            {busy ? "…" : "Accept"}
+          </button>
+        ) : (
+          <Link href="/plans" className="join-link text-xs">
+            Pro to reply →
+          </Link>
+        )}
         <button type="button" className="join-link-alt text-xs" disabled={busy} onClick={onDecline}>
           Not now
         </button>

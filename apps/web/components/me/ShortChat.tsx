@@ -1,7 +1,8 @@
 "use client";
 
 import type { Meetup } from "@halfbuilt/shared";
-import { MEETUP_MESSAGE_MAX_CHARS, PLAN_PERKS, chatMessageLimit } from "@halfbuilt/shared";
+import { MEETUP_MESSAGE_MAX_CHARS, chatMessageLimit } from "@halfbuilt/shared";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { upsertMeetupInStore } from "@/components/ui/meetupsStore";
@@ -18,6 +19,8 @@ export function ShortChat({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const viewer = meetup.fromUser.id === viewerId ? meetup.fromUser : meetup.toUser;
+  const canWrite = mock || viewer.plan === "pro";
   const cap = chatMessageLimit(meetup.fromUser.plan, meetup.toUser.plan);
   const full = meetup.messages.length >= cap;
 
@@ -59,11 +62,7 @@ export function ShortChat({
     <div className="mt-4 space-y-2 text-left">
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Short chat</p>
       {meetup.messages.length === 0 ? (
-        <p className="text-sm text-muted">
-          {cap > PLAN_PERKS.free.messages
-            ? "Pro keeps this chat open longer."
-            : "A few lines. You can find each other in the building."}
-        </p>
+        <p className="text-sm text-muted">A few lines. You can find each other in the building.</p>
       ) : (
         <ul className="max-h-36 space-y-1 overflow-y-auto">
           {meetup.messages.map((message) => (
@@ -73,7 +72,11 @@ export function ShortChat({
           ))}
         </ul>
       )}
-      {full ? (
+      {!canWrite ? (
+        <Link href="/plans" className="sk-link text-sm">
+          Pro to reply →
+        </Link>
+      ) : full ? (
         <p className="text-xs text-muted">That&apos;s the whole chat.</p>
       ) : (
         <form className="flex gap-2" onSubmit={(event) => void send(event)}>

@@ -58,6 +58,8 @@ meetupsRouter.post("/", requireUser, async (req, res) => {
     throw conflict(`@${theirs.owner.githubLogin} hasn't joined Halfbuilt yet — find them in the room`);
   }
 
+  if (user.plan !== "pro") throw forbidden("Pro is what lets you message people");
+
   const existing = await findOpenMeetup(user.id, theirs.owner.id);
   if (existing) {
     send(res, MeetupResponse, { meetup: await toMeetup(user.id, existing) });
@@ -103,6 +105,7 @@ meetupsRouter.post("/:id/respond", requireUser, async (req, res) => {
   const user = currentUser(res);
   const row = await loadMeetup(id);
   if (row.toUserId !== user.id) throw forbidden("Only the other builder can accept or decline");
+  if (body.action === "accept" && user.plan !== "pro") throw forbidden("Pro is what lets you message people");
   if (row.status !== "requested") throw conflict("This meetup isn't waiting for an answer");
 
   const now = new Date();
@@ -137,6 +140,7 @@ meetupsRouter.post("/:id/messages", requireUser, async (req, res) => {
   const text = body.body.trim();
   if (!text) throw badRequest("Write a short line");
   const user = currentUser(res);
+  if (user.plan !== "pro") throw forbidden("Pro is what lets you message people");
   const row = await loadMeetup(id);
   if (row.fromUserId !== user.id && row.toUserId !== user.id) {
     throw forbidden("Only the two builders can write here");

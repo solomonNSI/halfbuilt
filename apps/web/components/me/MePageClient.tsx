@@ -607,6 +607,7 @@ export function MePageClient() {
                   meetup={meetupForTwin(meetups, twin)}
                   onMeetupChange={upsertMeetup}
                   onMeetError={showToast}
+                  canMessage={mockMode || data.user.plan === "pro"}
                 />
               ))
             )}
@@ -628,7 +629,14 @@ export function MePageClient() {
               <Kicker>/// YOUR PROJECTS</Kicker>
               <h2 className="sk-section-head">Your halfbuilts</h2>
               <p className="sk-prose-muted mt-2">
-                Up to {data.user.plan === "pro" ? "twelve" : "six"} on the graph. Stake to unlock the full Reviewer report.
+                Up to {data.user.plan === "pro" ? "twelve" : "six"} on the graph. Stake to unlock the full Reviewer report.{" "}
+                {data.user.plan === "pro" ? (
+                  "Private repos are included."
+                ) : (
+                  <Link href="/plans" className="sk-link">
+                    Private repos are on Pro.
+                  </Link>
+                )}
               </p>
             </div>
             <button

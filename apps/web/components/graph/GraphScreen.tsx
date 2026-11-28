@@ -354,8 +354,11 @@ function NodePanel({
                 </Link>
               ) : null}
               {viewer && !mine ? (
-                <Link href="/me#twins" className="bg-accent px-3 py-2 font-mono text-sm text-[#0b0d0b]">
-                  Message them
+                <Link
+                  href={viewer.plan === "pro" ? "/me#twins" : "/plans"}
+                  className="bg-accent px-3 py-2 font-mono text-sm text-[#0b0d0b]"
+                >
+                  {viewer.plan === "pro" ? "Message them" : "Pro to message"}
                 </Link>
               ) : null}
             </div>

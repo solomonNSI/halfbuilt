@@ -18,6 +18,7 @@ export function TwinRow({
   meetup,
   onMeetupChange,
   onMeetError,
+  canMessage = false,
   ownerView = true,
   focusProjectId,
 }: {
@@ -28,6 +29,8 @@ export function TwinRow({
   meetup?: Meetup;
   onMeetupChange?: (meetup: Meetup) => void;
   onMeetError?: (message: string) => void;
+  /** Pro is required to start a chat. */
+  canMessage?: boolean;
   /** When false (e.g. /p viewed by a non-owner), hide owner CTAs and relabel sides. */
   ownerView?: boolean;
   focusProjectId?: string;
@@ -187,7 +190,7 @@ export function TwinRow({
             <p className="text-sm text-muted">Request sent — waiting for @{twin.theirOwner.login}</p>
           ) : incomingPending ? (
             <p className="sk-body text-muted">They wrote you — check the panel above.</p>
-          ) : hasActiveMeet ? null : (
+          ) : hasActiveMeet ? null : canMessage ? (
             <button
               type="button"
               className="join-link w-full justify-center disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
@@ -197,6 +200,10 @@ export function TwinRow({
             >
               {busy ? "Sending…" : "Message them →"}
             </button>
+          ) : (
+            <Link href="/plans" className="join-link w-full justify-center sm:w-auto">
+              Pro to message →
+            </Link>
           )}
           {!inRoom && !outgoingPending ? (
             <p className="text-xs text-muted">Not in the room yet</p>

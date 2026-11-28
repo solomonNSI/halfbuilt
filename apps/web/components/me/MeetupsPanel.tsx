@@ -1,6 +1,7 @@
 "use client";
 
 import type { Meetup, UserPublic } from "@halfbuilt/shared";
+import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { partnerUser } from "@/components/me/meetupUtils";
 import { ShortChat } from "@/components/me/ShortChat";
@@ -44,6 +45,7 @@ export function MeetupsPanel({
           onDecline={() => onDecline(m.id)}
           viewerId={viewer.id}
           mock={mock}
+          canMessage={mock || viewer.plan === "pro"}
         />
       ))}
 
@@ -81,6 +83,7 @@ function IncomingRequestCard({
   onDecline,
   viewerId,
   mock,
+  canMessage,
 }: {
   meetup: Meetup;
   busy: boolean;
@@ -88,6 +91,7 @@ function IncomingRequestCard({
   onDecline: () => void;
   viewerId: string;
   mock: boolean;
+  canMessage: boolean;
 }) {
   return (
     <article className="sk-terminal w-full">
@@ -107,9 +111,15 @@ function IncomingRequestCard({
         {meetup.prompt ? <p className="meet-now-prompt mt-3">{meetup.prompt}</p> : null}
         <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <sakuga-button type="button" disabled={busy} onClick={() => onAccept()}>
-            Accept
-          </sakuga-button>
+          {canMessage ? (
+            <sakuga-button type="button" disabled={busy} onClick={() => onAccept()}>
+              Accept
+            </sakuga-button>
+          ) : (
+            <Link href="/plans" className="join-link">
+              Pro to reply →
+            </Link>
+          )}
           <sakuga-button type="button" variant="secondary" disabled={busy} onClick={() => onDecline()}>
             Not now
           </sakuga-button>

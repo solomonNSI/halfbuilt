@@ -137,6 +137,7 @@ export function ProjectDetailClient() {
                   index={i}
                   mockMode={mockMode}
                   ownerView={isOwner}
+                  canMessage={viewer?.plan === "pro"}
                   focusProjectId={project.id}
                 />
               ))}
