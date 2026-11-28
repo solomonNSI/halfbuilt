@@ -15,6 +15,7 @@ const sizes = {
 export function Avatar({ src, login, size = "md" }: AvatarProps) {
   const initials = login.slice(0, 2).toUpperCase();
   const cls = sizes[size];
+  const ring = "border-[2.5px] border-ink shadow-[2px_2px_0_var(--color-soft)]";
 
   if (src) {
     return (
@@ -23,7 +24,7 @@ export function Avatar({ src, login, size = "md" }: AvatarProps) {
         alt={`@${login}`}
         width={size === "lg" ? 56 : size === "md" ? 40 : 32}
         height={size === "lg" ? 56 : size === "md" ? 40 : 32}
-        className={`${cls} shrink-0 rounded-full border border-line object-cover`}
+        className={`${cls} shrink-0 rounded-full ${ring} object-cover`}
         unoptimized
       />
     );
@@ -31,7 +32,7 @@ export function Avatar({ src, login, size = "md" }: AvatarProps) {
 
   return (
     <div
-      className={`${cls} flex shrink-0 items-center justify-center rounded-full border border-line bg-panel font-medium text-muted`}
+      className={`${cls} flex shrink-0 items-center justify-center rounded-full ${ring} bg-panel font-bold italic text-muted`}
       aria-hidden
     >
       {initials}

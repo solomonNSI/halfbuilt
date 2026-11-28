@@ -30,6 +30,8 @@
   --sk-track: #c9cbe0;
   --sk-bw: 3.2px;
   --sk-r: 15px;
+  --sk-input-width: 100%;
+  --sk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 html,
@@ -40,4 +42,139 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--color-soft) 55%, transparent);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.sk-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.sk-card {
+  border-color: var(--color-ink);
+  transition: transform 0.2s var(--sk-spring), box-shadow 0.2s var(--sk-spring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-card-enter {
+    animation: sk-card-in 0.55s var(--sk-spring) both;
+  }
+
+  @keyframes sk-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+.sk-input {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: var(--radius-sk);
+  border: var(--sk-bw) solid var(--color-ink);
+  background: var(--color-panel);
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  color: var(--color-fg);
+  box-shadow: var(--shadow-sk-sm);
+  transition: transform 0.15s var(--sk-spring), border-color 0.15s ease;
+}
+
+.sk-input::placeholder {
+  color: var(--color-muted);
+}
+
+.sk-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  transform: scale(1.01);
+}
+
+.sk-textarea {
+  width: 100%;
+  resize: none;
+  border-radius: 12px;
+  border: var(--sk-bw) solid var(--color-line);
+  background: var(--color-bg);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--color-fg);
+  transition: border-color 0.15s ease;
+}
+
+.sk-textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.sk-link {
+  color: var(--color-accent);
+  font-weight: 700;
+  font-style: italic;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.sk-link:hover {
+  color: var(--color-pink);
+  text-decoration: underline;
+}
+
+.sk-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--color-ink);
+}
+
+.sk-mark-glyph {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border: var(--sk-bw) solid var(--color-ink);
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--color-accent) 50%, transparent 50%);
+  box-shadow: 2px 2px 0 var(--color-soft);
+}
+
+sakuga-input {
+  display: block;
+  width: 100%;
+  --sk-input-width: 100%;
+}
+
+sakuga-button {
+  display: inline-block;
+}
+
+sakuga-progress {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-card-enter {
+    animation: none;
+  }
+
+  .sk-card,
+  .sk-input {
+    transition: none;
+  }
 }

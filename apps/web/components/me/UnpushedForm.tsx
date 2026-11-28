@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-
 type UnpushedFormProps = {
   onSubmit: (title: string, description: string) => Promise<void>;
 };
@@ -28,9 +27,12 @@ export function UnpushedForm({ onSubmit }: UnpushedFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-dashed border-line bg-panel/50 p-4">
-      <p className="text-sm font-medium text-fg">Add an unpushed project</p>
-      <p className="mt-1 text-xs text-muted">No repo required — just title and one sentence.</p>
+    <form
+      onSubmit={handleSubmit}
+      className="sk-card border-dashed bg-panel/80 p-5 shadow-[var(--shadow-sk-sm)]"
+    >
+      <p className="sk-display text-lg">Add an unpushed project</p>
+      <p className="mt-1 text-xs font-medium italic text-muted">No repo required — just title and one sentence.</p>
       <input
         type="text"
         value={title}
@@ -38,7 +40,7 @@ export function UnpushedForm({ onSubmit }: UnpushedFormProps) {
         placeholder="Project title"
         maxLength={80}
         required
-        className="mt-3 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+        className="sk-input mt-4"
       />
       <input
         type="text"
@@ -47,16 +49,14 @@ export function UnpushedForm({ onSubmit }: UnpushedFormProps) {
         placeholder="One sentence about what it does"
         maxLength={280}
         required
-        className="mt-2 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+        className="sk-input mt-2"
       />
-      {error ? <p className="mt-2 text-sm text-reviving">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={busy || !title.trim() || !description.trim()}
-        className="mt-3 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-bg disabled:opacity-40"
-      >
-        {busy ? "Adding…" : "Add project"}
-      </button>
+      {error ? <p className="mt-2 text-sm font-medium text-reviving">{error}</p> : null}
+      <div className="mt-4">
+        <sakuga-button type="submit" disabled={busy || !title.trim() || !description.trim()}>
+          {busy ? "Adding…" : "Add project"}
+        </sakuga-button>
+      </div>
     </form>
   );
 }

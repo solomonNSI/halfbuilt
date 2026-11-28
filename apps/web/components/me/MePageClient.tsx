@@ -2,15 +2,17 @@
 
 import type { MeResponse } from "@halfbuilt/shared";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pill } from "@/components/ui/Pill";
-import { Toast } from "@/components/ui/Toast";
 import { ProjectCard } from "@/components/me/ProjectCard";
 import { TwinRow } from "@/components/me/TwinRow";
 import { UnpushedForm } from "@/components/me/UnpushedForm";
 import { MOCK_ME } from "@/components/me/mock";
+import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
+import { SakugaToastHost, type SakugaToastHostHandle } from "@/components/sakuga/SakugaToastHost";
+import { fxSfxAt } from "@/components/sakuga/fx";
 
 function shouldPoll(data: MeResponse): boolean {
   const scanRunning = data.scan?.status === "queued" || data.scan?.status === "running";
@@ -43,9 +45,15 @@ export function MePageClient() {
   const [data, setData] = useState<MeResponse | null>(mockMode ? MOCK_ME : null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [twinQuery, setTwinQuery] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
   const [toggleBusyId, setToggleBusyId] = useState<string | null>(null);
   const [skippedOpen, setSkippedOpen] = useState(false);
+  const toastRef = useRef<SakugaToastHostHandle>(null);
+  const twinSectionRef = useRef<HTMLElement>(null);
+  const ponPlayed = useRef(false);
+
+  const showToast = useCallback((message: string) => {
+    toastRef.current?.show(message);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (mockMode) {
@@ -75,6 +83,15 @@ export function MePageClient() {
     return () => window.clearInterval(id);
   }, [mockMode, data, refresh]);
 
+  useEffect(() => {
+    if (!data?.twins.length || ponPlayed.current || !twinSectionRef.current) return;
+    ponPlayed.current = true;
+    const t = window.setTimeout(() => {
+      fxSfxAt(twinSectionRef.current!, "pon");
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [data?.twins.length]);
+
   const filteredTwins = useMemo(() => {
     if (!data) return [];
     const q = twinQuery.trim().toLowerCase();
@@ -101,14 +118,17 @@ export function MePageClient() {
     try {
       const updated = await api.patchProject(id, { selected });
       setData((prev) =>
-        prev ? { ...prev, projects: prev.projects.map((p) => (p.id === id ? updated : p)) } : prev,
+        prev
+          ? { ...prev, projects: prev.projects.map((p) => (p.id === id ? updated : p)) }
+          : prev,
       );
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === "CONFLICT") {
-        setToast("Max 3 on the graph — unpick one first");
+        showToast("Max 3 on the graph — unpick one first");
       } else {
-        setToast(err instanceof Error ? err.message : "Update failed");
+        showToast(err instanceof Error ? err.message : "Update failed");
       }
+      await refresh();
     } finally {
       setToggleBusyId(null);
     }
@@ -134,16 +154,18 @@ export function MePageClient() {
     try {
       const updated = await api.patchProject(id, { confession: value });
       setData((prev) =>
-        prev ? { ...prev, projects: prev.projects.map((p) => (p.id === id ? updated : p)) } : prev,
+        prev
+          ? { ...prev, projects: prev.projects.map((p) => (p.id === id ? updated : p)) }
+          : prev,
       );
     } catch (err) {
-      setToast(err instanceof Error ? err.message : "Could not save confession");
+      showToast(err instanceof Error ? err.message : "Could not save confession");
     }
   }
 
   async function handleUnpushed(title: string, description: string) {
     if (mockMode) {
-      setToast("Mock mode — unpushed project not sent to API");
+      showToast("Mock mode — unpushed project not sent to API");
       return;
     }
     const created = await api.createUnpushedProject({ title, description });
@@ -172,100 +194,103 @@ export function MePageClient() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-6 py-10">
-      {verifyFailed ? (
-        <div className="mb-6 rounded-lg border border-reviving/50 bg-reviving/10 px-4 py-3 text-sm text-fg">
-          GitHub verification failed, try again.
-        </div>
-      ) : null}
+    <>
+      <SakugaScripts names={["toggle", "toast", "button"]} />
+      <SakugaToastHost ref={toastRef} />
 
-      <header className="flex flex-wrap items-center gap-4 border-b border-line pb-8">
-        <Avatar src={data.user.avatarUrl} login={data.user.login} size="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold">@{data.user.login}</h1>
-            {data.user.verified ? (
-              <Pill variant="mvp" className="normal-case">
-                verified
-              </Pill>
-            ) : null}
-          </div>
-          {data.user.name ? <p className="text-muted">{data.user.name}</p> : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          className="rounded-lg border border-line px-4 py-2 text-sm text-muted hover:border-fg hover:text-fg"
-        >
-          Log out
-        </button>
-      </header>
-
-      <section className="mt-12">
-        <h2 className="text-3xl font-semibold tracking-tight">Your twins</h2>
-        <p className="mt-1 text-muted">Ranked matches — someone else stopped at the same cliff.</p>
-        <input
-          type="search"
-          value={twinQuery}
-          onChange={(e) => setTwinQuery(e.target.value)}
-          placeholder="Search twins by label, purpose, login, tags…"
-          className="mt-4 w-full rounded-xl border border-line bg-panel px-4 py-3 text-base text-fg placeholder:text-muted focus:border-accent focus:outline-none"
-        />
-
-        <div className="mt-6 flex flex-col gap-4">
-          {filteredTwins.length === 0 ? (
-            <p className="rounded-xl border border-line bg-panel p-6 text-muted">
-              No twins yet — you&apos;re early. Bring a friend: halfbuilt.solomon.wtf
-            </p>
-          ) : (
-            filteredTwins.map((twin) => <TwinRow key={twin.edgeId} twin={twin} />)
-          )}
-        </div>
-      </section>
-
-      <section className="mt-14">
-        <h2 className="text-3xl font-semibold tracking-tight">Your projects</h2>
-        <p className="mt-1 text-muted">Pick up to three for the graph. Stake to unlock the full Reviewer report.</p>
-        <div className="mt-6 flex flex-col gap-4">
-          {reviewed.map((p) => (
-            <ProjectCard
-              key={p.id}
-              project={p}
-              toggleBusy={toggleBusyId === p.id}
-              onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
-              onConfessionBlur={(id, text) => void handleConfession(id, text)}
-            />
-          ))}
-        </div>
-
-        {skipped.length > 0 ? (
-          <div className="mt-6">
-            <button
-              type="button"
-              onClick={() => setSkippedOpen((o) => !o)}
-              className="text-sm text-muted hover:text-fg"
-            >
-              {skippedOpen ? "Hide" : "Show"} skipped ({skipped.length})
-            </button>
-            {skippedOpen ? (
-              <div className="mt-3 flex flex-col gap-3 opacity-80">
-                {skipped.map((p) => (
-                  <p key={p.id} className="rounded-lg border border-line bg-panel/60 px-4 py-3 text-sm text-muted">
-                    {p.title}
-                    {p.oneLiner ? ` — ${p.oneLiner}` : ""}
-                  </p>
-                ))}
-              </div>
-            ) : null}
+      <main className="mx-auto min-h-screen max-w-4xl px-6 py-10">
+        {verifyFailed ? (
+          <div className="sk-card mb-6 border-pink bg-pink/10 px-4 py-3 text-sm font-medium text-fg">
+            GitHub verification failed, try again.
           </div>
         ) : null}
 
-        <div className="mt-8">
-          <UnpushedForm onSubmit={handleUnpushed} />
-        </div>
-      </section>
+        <header className="flex flex-wrap items-center gap-4 border-b-[3px] border-ink pb-8">
+          <Avatar src={data.user.avatarUrl} login={data.user.login} size="lg" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="sk-display text-3xl">@{data.user.login}</h1>
+              {data.user.verified ? (
+                <Pill variant="mvp" className="normal-case">
+                  verified
+                </Pill>
+              ) : null}
+            </div>
+            {data.user.name ? <p className="font-medium italic text-muted">{data.user.name}</p> : null}
+          </div>
+          <sakuga-button type="button" variant="secondary" onClick={() => void handleLogout()}>
+            Log out
+          </sakuga-button>
+        </header>
 
-      {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
-    </main>
+        <section ref={twinSectionRef} className="mt-12">
+          <h2 className="sk-display text-4xl">Your twins</h2>
+          <p className="mt-2 font-medium italic text-muted">
+            Ranked matches — someone else stopped at the same cliff.
+          </p>
+          <input
+            type="search"
+            value={twinQuery}
+            onChange={(e) => setTwinQuery(e.target.value)}
+            placeholder="Search twins by label, purpose, login, tags…"
+            className="sk-input mt-5"
+          />
+
+          <div className="mt-6 flex flex-col gap-5">
+            {filteredTwins.length === 0 ? (
+              <div className="sk-card p-6 text-muted">
+                No twins yet — you&apos;re early. Bring a friend: halfbuilt.solomon.wtf
+              </div>
+            ) : (
+              filteredTwins.map((twin, i) => <TwinRow key={twin.edgeId} twin={twin} index={i} />)
+            )}
+          </div>
+        </section>
+
+        <section className="mt-14">
+          <h2 className="sk-display text-4xl">Your projects</h2>
+          <p className="mt-2 font-medium italic text-muted">
+            Pick up to three for the graph. Stake to unlock the full Reviewer report.
+          </p>
+          <div className="mt-6 flex flex-col gap-5">
+            {reviewed.map((p) => (
+              <ProjectCard
+                key={p.id}
+                project={p}
+                toggleBusy={toggleBusyId === p.id}
+                onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
+                onConfessionBlur={(id, text) => void handleConfession(id, text)}
+              />
+            ))}
+          </div>
+
+          {skipped.length > 0 ? (
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => setSkippedOpen((o) => !o)}
+                className="text-sm font-bold italic text-muted hover:text-fg"
+              >
+                {skippedOpen ? "Hide" : "Show"} skipped ({skipped.length})
+              </button>
+              {skippedOpen ? (
+                <div className="mt-3 flex flex-col gap-3 opacity-85">
+                  {skipped.map((p) => (
+                    <p key={p.id} className="sk-card border-dashed bg-panel/60 px-4 py-3 text-sm text-muted shadow-none">
+                      {p.title}
+                      {p.oneLiner ? ` — ${p.oneLiner}` : ""}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="mt-8">
+            <UnpushedForm onSubmit={handleUnpushed} />
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

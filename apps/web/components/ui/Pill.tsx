@@ -3,13 +3,13 @@ import type { Stage } from "@halfbuilt/shared";
 type PillVariant = Stage | "seed" | "reviving" | "default" | "muted";
 
 const variantClass: Record<PillVariant, string> = {
-  idea: "border-line bg-panel text-muted",
-  mvp: "border-accent/40 bg-accent/10 text-accent",
-  stalled: "border-reviving/40 bg-reviving/10 text-reviving",
-  shipped: "border-line bg-fg/10 text-fg",
+  idea: "border-ink/30 bg-bg text-muted",
+  mvp: "border-accent bg-accent/15 text-accent",
+  stalled: "border-pink/50 bg-pink/10 text-reviving",
+  shipped: "border-ink bg-ink/5 text-ink",
   seed: "border-line bg-panel text-muted",
-  reviving: "border-reviving/50 bg-reviving/15 text-reviving",
-  default: "border-line bg-panel text-fg",
+  reviving: "border-pink bg-pink/15 text-pink font-bold",
+  default: "border-ink bg-panel text-fg",
   muted: "border-line bg-transparent text-muted",
 };
 
@@ -24,7 +24,7 @@ export function Pill({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide ${variantClass[variant]} ${className}`}
+      className={`inline-flex items-center rounded-full border-2 px-2.5 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-wide italic ${variantClass[variant]} ${className}`}
     >
       {children}
     </span>

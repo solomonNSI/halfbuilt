@@ -6,6 +6,8 @@ import { StakeButton } from "@/components/stake/StakeButton";
 import { Countdown } from "@/components/ui/Countdown";
 import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { GraphToggle } from "@/components/sakuga/GraphToggle";
+import { SkCard } from "@/components/sakuga/SkCard";
 
 type ProjectCardProps = {
   project: ProjectSummary;
@@ -19,28 +21,23 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
   const reviving = project.activeStake?.status === "active";
 
   return (
-    <div className="rounded-xl border border-line bg-panel p-5">
+    <SkCard>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={`/p/${project.id}`} className="text-lg font-semibold text-fg hover:text-accent">
+          <Link href={`/p/${project.id}`} className="sk-display text-xl hover:text-accent">
             {project.title}
           </Link>
           {project.stage ? (
-            <p className="mt-1">
+            <p className="mt-2">
               <Pill variant={project.stage}>{project.stage}</Pill>
             </p>
           ) : null}
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
-          <input
-            type="checkbox"
-            checked={project.selected}
-            disabled={toggleBusy}
-            onChange={(e) => onToggleSelected(project.id, e.target.checked)}
-            className="h-4 w-4 rounded border-line accent-accent"
-          />
-          On graph
-        </label>
+        <GraphToggle
+          checked={project.selected}
+          disabled={toggleBusy}
+          onChange={(sel) => onToggleSelected(project.id, sel)}
+        />
       </div>
 
       {project.percentBuilt != null ? (
@@ -62,7 +59,7 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
       ) : null}
 
       <div className="mt-4">
-        <label className="text-xs font-medium uppercase tracking-wide text-muted">Why did it die?</label>
+        <label className="text-xs font-extrabold uppercase tracking-widest text-muted">Why did it die?</label>
         <textarea
           key={project.id}
           defaultValue={project.confession ?? ""}
@@ -70,7 +67,7 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
           rows={2}
           placeholder="Optional confession…"
           onBlur={(e) => onConfessionBlur(project.id, e.target.value)}
-          className="mt-1 w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+          className="sk-textarea mt-2"
         />
       </div>
 
@@ -79,12 +76,12 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
         {reviving && project.activeStake ? (
           <>
             <Countdown deadlineAt={project.activeStake.deadlineAt} prefix="reviving" />
-            <Link href={`/stake/${project.activeStake.id}`} className="text-sm text-accent hover:underline">
+            <Link href={`/stake/${project.activeStake.id}`} className="sk-link text-sm">
               Stake details →
             </Link>
           </>
         ) : null}
       </div>
-    </div>
+    </SkCard>
   );
 }

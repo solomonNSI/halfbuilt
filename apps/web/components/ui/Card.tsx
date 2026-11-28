@@ -6,6 +6,10 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl border border-line bg-panel p-5 ${className}`}>{children}</div>
+    <div
+      className={`sk-card rounded-[var(--radius-sk)] border-[3px] border-ink bg-panel p-5 shadow-[var(--shadow-sk)] ${className}`}
+    >
+      {children}
+    </div>
   );
 }

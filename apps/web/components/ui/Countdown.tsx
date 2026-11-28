@@ -25,7 +25,7 @@ export function Countdown({ deadlineAt, prefix }: { deadlineAt: string; prefix?:
   }, [deadlineAt]);
 
   return (
-    <span className="text-sm text-reviving">
+    <span className="text-sm font-bold italic text-pink">
       {prefix ? `${prefix} · ` : ""}
       {text}
     </span>
