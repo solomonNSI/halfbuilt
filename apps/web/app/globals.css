@@ -15,3 +15,7 @@ body {
   background: var(--color-bg);
   color: var(--color-fg);
 }
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}

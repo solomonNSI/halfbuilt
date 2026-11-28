@@ -1,0 +1,32 @@
+export function ProgressBar({
+  value,
+  max = 100,
+  label,
+}: {
+  value: number;
+  max?: number;
+  label?: string;
+}) {
+  const pct = Math.min(100, Math.max(0, (value / max) * 100));
+
+  return (
+    <div className="w-full">
+      {label ? (
+        <div className="mb-1 flex justify-between text-xs text-muted">
+          <span>{label}</span>
+          <span>{Math.round(pct)}%</span>
+        </div>
+      ) : null}
+      <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+        <div
+          className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
+          style={{ width: `${pct}%` }}
+          role="progressbar"
+          aria-valuenow={value}
+          aria-valuemin={0}
+          aria-valuemax={max}
+        />
+      </div>
+    </div>
+  );
+}
