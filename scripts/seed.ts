@@ -77,14 +77,40 @@ async function main(): Promise<void> {
   );
 
   const userIds: string[] = [];
+  const importedLogins: string[] = [];
+  const skippedLogins: Array<{ login: string; reason: string }> = [];
+
   userIds.push(await importUser(SEED_GITHUB_LOGIN, token, true, seedRepos));
+  importedLogins.push(SEED_GITHUB_LOGIN);
+
   for (const login of demos) {
-    userIds.push(await importUser(login, token, false));
+    try {
+      userIds.push(await importUser(login, token, false));
+      importedLogins.push(login);
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.log(`skip ${login}: ${reason}`);
+      skippedLogins.push({ login, reason });
+    }
   }
 
   console.log("relinking twins");
   await relinkAll();
   await printSummary(userIds);
+  printImportSummary(importedLogins, skippedLogins);
+}
+
+function printImportSummary(imported: string[], skipped: Array<{ login: string; reason: string }>): void {
+  console.log("\nimport summary:");
+  console.log(`  imported (${imported.length}): ${imported.length > 0 ? imported.join(", ") : "—"}`);
+  if (skipped.length === 0) {
+    console.log("  skipped (0)");
+    return;
+  }
+  console.log(`  skipped (${skipped.length}):`);
+  for (const { login, reason } of skipped) {
+    console.log(`    ${login}: ${reason}`);
+  }
 }
 
 async function importUser(
