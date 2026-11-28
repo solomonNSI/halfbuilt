@@ -74,6 +74,7 @@ meetupsRouter.post("/", requireUser, async (req, res) => {
     .returning();
   const created = inserted[0];
   if (!created) throw new Error("Failed to create meetup");
+  await recordEvent("meetup_requested", created.fromUserId, { projectId: created.fromProjectId, meetupId: created.id });
   send(res, MeetupResponse, { meetup: await toMeetup(user.id, created) });
 });
 
