@@ -42,7 +42,8 @@ export const eventKindEnum = pgEnum("event_kind", [
   "building_together",
 ]);
 export const meetupStatusEnum = pgEnum("meetup_status", ["requested", "accepted", "declined", "met", "building"]);
-export const userPlanEnum = pgEnum("user_plan", ["free", "pro"]);
+export const userPlanEnum = pgEnum("user_plan", ["free", "pro", "elite"]);
+export const venuePresenceEnum = pgEnum("venue_presence", ["here", "been"]);
 export const planCheckoutStatusEnum = pgEnum("plan_checkout_status", ["pending", "paid", "failed"]);
 
 export const users = pgTable(
@@ -61,6 +62,8 @@ export const users = pgTable(
     /** Set when the person joins themselves (POST /api/join or OAuth); null for seeded/imported users. */
     joinedAt: timestamp("joined_at", { withTimezone: true }),
     plan: userPlanEnum("plan").notNull().default("free"),
+    /** ChatGPT share link. Elite only. Null until they connect one. */
+    chatgptUrl: text("chatgpt_url"),
     createdAt: createdAt(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -233,7 +236,22 @@ export const payments = pgTable(
   (t) => [index("payments_stake_idx").on(t.stakeId)],
 );
 
-/** A Mollie checkout that upgrades a user to Pro. The stake table stays the €5 bet. */
+/** Where someone is, or where they were. One "here" at a time. */
+export const venues = pgTable(
+  "venues",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    presence: venuePresenceEnum("presence").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("venues_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** A Mollie checkout that upgrades a user off Free. The stake table stays the €5 bet. */
 export const planCheckouts = pgTable(
   "plan_checkouts",
   {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Meetup, UserPublic } from "@halfbuilt/shared";
+import { planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { partnerUser } from "@/components/me/meetupUtils";
@@ -45,7 +46,7 @@ export function MeetupsPanel({
           onDecline={() => onDecline(m.id)}
           viewerId={viewer.id}
           mock={mock}
-          canMessage={mock || viewer.plan === "pro"}
+          canMessage={mock || planCovers(viewer.plan, "pro")}
         />
       ))}
 

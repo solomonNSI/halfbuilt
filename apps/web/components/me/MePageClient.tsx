@@ -1,6 +1,7 @@
 "use client";
 
 import type { Meetup, MeResponse } from "@halfbuilt/shared";
+import { planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -27,6 +28,7 @@ import { Kicker } from "@/components/ui/Kicker";
 import { TopNav } from "@/components/ui/TopNav";
 import { MeWhatNowStrip } from "@/components/me/MeWhatNowStrip";
 import { MeSectionNav, type MeSectionId } from "@/components/me/MeSectionNav";
+import { ProfilePlaces } from "@/components/me/ProfilePlaces";
 import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 
 function shouldPoll(data: MeResponse): boolean {
@@ -523,7 +525,7 @@ export function MePageClient() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="sk-section-head">@{data.user.login}</h1>
               <Link href="/plans" className="sk-link text-xs">
-                {data.user.plan === "pro" ? "Pro" : "Free"}
+                {data.user.plan === "elite" ? "Elite" : data.user.plan === "pro" ? "Pro" : "Free"}
               </Link>
               {data.user.verified ? (
                 <Pill variant="muted" className="gap-1">
@@ -535,6 +537,9 @@ export function MePageClient() {
               ) : null}
             </div>
             {data.user.name ? <p className="sk-prose-muted mt-1">{data.user.name}</p> : null}
+            {data.venues.find((venue) => venue.presence === "here") ? (
+              <p className="mt-1 text-sm text-muted">here · {data.venues.find((venue) => venue.presence === "here")?.name}</p>
+            ) : null}
           </div>
           <div className="flex w-full flex-col items-stretch gap-1 sm:ml-auto sm:w-auto sm:items-end">
             <button
@@ -553,6 +558,15 @@ export function MePageClient() {
             ) : null}
           </div>
         </header>
+
+        <ProfilePlaces
+          plan={data.user.plan}
+          venues={data.venues}
+          chatgptUrl={data.chatgptUrl}
+          mock={mockMode}
+          onVenues={(venues) => setData({ ...data, venues })}
+          onChatgpt={(chatgptUrl) => setData({ ...data, chatgptUrl })}
+        />
 
         <div className="me-body mt-8">
         <MeSectionNav
@@ -607,7 +621,7 @@ export function MePageClient() {
                   meetup={meetupForTwin(meetups, twin)}
                   onMeetupChange={upsertMeetup}
                   onMeetError={showToast}
-                  canMessage={mockMode || data.user.plan === "pro"}
+                  canMessage={mockMode || planCovers(data.user.plan, "pro")}
                 />
               ))
             )}
@@ -629,8 +643,8 @@ export function MePageClient() {
               <Kicker>/// YOUR PROJECTS</Kicker>
               <h2 className="sk-section-head">Your halfbuilts</h2>
               <p className="sk-prose-muted mt-2">
-                Up to {data.user.plan === "pro" ? "twelve" : "six"} on the graph. Stake to unlock the full Reviewer report.{" "}
-                {data.user.plan === "pro" ? (
+                Up to {planCovers(data.user.plan, "pro") ? "twelve" : "six"} on the graph. Stake to unlock the full Reviewer report.{" "}
+                {planCovers(data.user.plan, "pro") ? (
                   "Private repos are included."
                 ) : (
                   <Link href="/plans" className="sk-link">

@@ -17,6 +17,7 @@ import {
 } from "@halfbuilt/db";
 import {
   DEFAULT_SELECTED_PROJECTS,
+  planCovers,
   EMBEDDING_DIMENSIONS,
   ReviewerOutput,
   type RepoFacts,
@@ -64,7 +65,7 @@ export async function reviewAndLinkUser(
   onProgress: (progress: PipelineProgress) => Promise<void> | void,
 ): Promise<void> {
   const [owner] = await db.select({ plan: users.plan }).from(users).where(eq(users.id, userId)).limit(1);
-  const reviewWith = owner?.plan === "pro" ? reportModel() : undefined;
+  const reviewWith = owner && planCovers(owner.plan, "pro") ? reportModel() : undefined;
   const pending = await db
     .select()
     .from(projects)

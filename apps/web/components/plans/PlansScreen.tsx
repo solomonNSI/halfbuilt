@@ -1,7 +1,7 @@
 "use client";
 
 import type { Plan, UserPublic } from "@halfbuilt/shared";
-import { PLAN_PERKS, PRO_PRICE_CENTS } from "@halfbuilt/shared";
+import { ELITE_PRICE_CENTS, PLAN_PERKS, PRO_PRICE_CENTS, planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -45,9 +45,9 @@ export function PlansScreen() {
       try {
         const res = await api.planCheckout(checkoutId);
         if (cancelled) return;
-        if (res.plan === "pro" || res.status === "paid") {
-          setUser((current) => (current ? { ...current, plan: "pro" } : current));
-          setNotice("Pro is on. Mollie marked the payment paid.");
+        if (res.status === "paid") {
+          setUser((current) => (current ? { ...current, plan: res.plan } : current));
+          setNotice(`${res.plan === "elite" ? "Elite" : "Pro"} is on. Mollie marked the payment paid.`);
           return;
         }
         if (res.status === "failed") {
@@ -67,11 +67,11 @@ export function PlansScreen() {
     };
   }, [checkoutId, ready]);
 
-  async function pay() {
+  async function pay(target: "pro" | "elite") {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.createPlanCheckout({ plan: "pro" });
+      const res = await api.createPlanCheckout({ plan: target });
       window.location.assign(res.checkoutUrl);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not open Mollie");
@@ -81,20 +81,37 @@ export function PlansScreen() {
 
   const plan: Plan = user?.plan ?? "free";
 
+  function upgradeAction(target: "pro" | "elite", cents: number) {
+    if (user && plan === target) return <p className="text-sm text-muted">This is you.</p>;
+    if (user && planCovers(plan, target)) return <p className="text-sm text-muted">Included.</p>;
+    if (!user) {
+      return (
+        <Link href="/" className="join-link">
+          Join to upgrade
+        </Link>
+      );
+    }
+    return (
+      <button type="button" className="join-link" disabled={busy} onClick={() => void pay(target)}>
+        {busy ? "Opening Mollie…" : `Pay ${euros(cents)} with Mollie`}
+      </button>
+    );
+  }
+
   return (
-    <main className="sk-page mx-auto min-h-screen w-full max-w-4xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
+    <main className="sk-page mx-auto min-h-screen w-full max-w-6xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
       <TopNav user={user} />
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Plans</p>
       <h1 className="sk-section-head mt-2">
         Free to look. <span className="sk-lime">Pro</span> to go further.
       </h1>
       <p className="sk-prose-muted mt-3 max-w-xl">
-        Joining is free. Messaging people, and adding private repos, is Pro. The €5 stake is still the bet that you finish.
+        Joining is free. Pro is how you message people. Elite connects ChatGPT and the work that never became a repo. The €5 stake is still the bet that you finish.
       </p>
       {notice ? <p className="mt-4 text-sm text-fg">{notice}</p> : null}
       {error ? <p className="sk-error mt-4">{error}</p> : null}
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
         <PlanCard
           name="Free"
           price="€0"
@@ -120,19 +137,18 @@ export function PlansScreen() {
             `${PLAN_PERKS.pro.graphSlots} projects on the graph`,
             `${PLAN_PERKS.pro.messages}-line chats`,
           ]}
-          action={
-            plan === "pro" ? (
-              <p className="text-sm text-muted">This is you.</p>
-            ) : user ? (
-              <button type="button" className="join-link" disabled={busy} onClick={() => void pay()}>
-                {busy ? "Opening Mollie…" : `Pay ${euros(PRO_PRICE_CENTS)} with Mollie`}
-              </button>
-            ) : (
-              <Link href="/" className="join-link">
-                Join to upgrade
-              </Link>
-            )
-          }
+          action={upgradeAction("pro", PRO_PRICE_CENTS)}
+        />
+        <PlanCard
+          name="Elite"
+          price={euros(ELITE_PRICE_CENTS)}
+          current={plan === "elite"}
+          lines={[
+            "Connect ChatGPT",
+            "Halfbuilts that never hit GitHub",
+            "Message people, private repos, the deep model",
+          ]}
+          action={upgradeAction("elite", ELITE_PRICE_CENTS)}
         />
       </div>
       <p className="mt-6 text-xs text-muted">Mollie test checkout. Choose Paid. The stake refund is a different payment.</p>

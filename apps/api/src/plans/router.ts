@@ -3,9 +3,10 @@ import { and, db, desc, eq, planCheckouts, users } from "@halfbuilt/db";
 import {
   CreatePlanCheckoutRequest,
   CreatePlanCheckoutResponse,
+  PLAN_PERKS,
   PlanCheckoutResponse,
-  PRO_PRICE_CENTS,
   Uuid,
+  planCovers,
 } from "@halfbuilt/shared";
 import { badRequest, conflict, HttpError, notFound, parse, send } from "../lib/http";
 import { currentUser, requireUser } from "../lib/session";
@@ -16,12 +17,12 @@ export const plansRouter = Router();
 plansRouter.post("/checkout", requireUser, async (req, res) => {
   const body = parse(CreatePlanCheckoutRequest, req.body);
   const user = currentUser(res);
-  if (body.plan === "pro" && user.plan === "pro") throw conflict("You're already on Pro");
+  if (planCovers(user.plan, body.plan)) throw conflict(`You're already on ${body.plan === "elite" ? "Elite" : "Pro"}`);
 
   const pending = await db
     .select()
     .from(planCheckouts)
-    .where(and(eq(planCheckouts.userId, user.id), eq(planCheckouts.plan, "pro"), eq(planCheckouts.status, "pending")))
+    .where(and(eq(planCheckouts.userId, user.id), eq(planCheckouts.plan, body.plan), eq(planCheckouts.status, "pending")))
     .orderBy(desc(planCheckouts.createdAt));
 
   for (const row of pending) {
@@ -32,7 +33,9 @@ plansRouter.post("/checkout", requireUser, async (req, res) => {
       throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
     }
     const freshUser = await db.select({ plan: users.plan }).from(users).where(eq(users.id, user.id)).limit(1);
-    if (freshUser[0]?.plan === "pro") throw conflict("You're already on Pro");
+    if (freshUser[0] && planCovers(freshUser[0].plan, body.plan)) {
+      throw conflict(`You're already on ${body.plan === "elite" ? "Elite" : "Pro"}`);
+    }
     const live = await readPayment(row.molliePaymentId);
     if (live && paymentIsReusable(live.status) && live.checkoutUrl) {
       send(res, CreatePlanCheckoutResponse, { checkoutId: row.id, checkoutUrl: live.checkoutUrl });
@@ -42,14 +45,19 @@ plansRouter.post("/checkout", requireUser, async (req, res) => {
 
   const inserted = await db
     .insert(planCheckouts)
-    .values({ userId: user.id, plan: "pro", amountCents: PRO_PRICE_CENTS, status: "pending" })
+    .values({ userId: user.id, plan: body.plan, amountCents: PLAN_PERKS[body.plan].priceCents, status: "pending" })
     .returning();
   const checkout = inserted[0];
   if (!checkout) throw new HttpError(500, "INTERNAL", "Could not start checkout");
 
   let payment: Awaited<ReturnType<typeof createPlanPayment>>;
   try {
-    payment = await createPlanPayment({ checkoutId: checkout.id, userId: user.id });
+    payment = await createPlanPayment({
+      checkoutId: checkout.id,
+      userId: user.id,
+      plan: body.plan,
+      amountCents: PLAN_PERKS[body.plan].priceCents,
+    });
   } catch (err) {
     await db.delete(planCheckouts).where(eq(planCheckouts.id, checkout.id));
     throw err;

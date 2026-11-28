@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GraphLink, GraphNode, GraphResponse, Stage, UserPublic } from "@halfbuilt/shared";
+import { planCovers } from "@halfbuilt/shared";
 import { TopNav } from "@/components/ui/TopNav";
 import { api } from "@/lib/api";
 import { fixtureGraph } from "@/components/wall/fixtures";
@@ -355,10 +356,10 @@ function NodePanel({
               ) : null}
               {viewer && !mine ? (
                 <Link
-                  href={viewer.plan === "pro" ? "/me#twins" : "/plans"}
+                  href={planCovers(viewer.plan, "pro") ? "/me#twins" : "/plans"}
                   className="bg-accent px-3 py-2 font-mono text-sm text-[#0b0d0b]"
                 >
-                  {viewer.plan === "pro" ? "Message them" : "Pro to message"}
+                  {planCovers(viewer.plan, "pro") ? "Message them" : "Pro to message"}
                 </Link>
               ) : null}
             </div>

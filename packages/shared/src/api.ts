@@ -5,6 +5,8 @@ import {
   GraphNode,
   Meetup,
   Plan,
+  Venue,
+  VenuePresence,
   ProjectReport,
   ProjectSummary,
   ScanStatus,
@@ -77,6 +79,10 @@ export const MeResponse = z.object({
   /** Ranked "Your twins" list (the product). */
   twins: z.array(Twin),
   stakes: z.array(StakeSummary),
+  /** Where they are, and where they have been. */
+  venues: z.array(Venue),
+  /** Elite: a connected ChatGPT share link. */
+  chatgptUrl: z.string().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
@@ -242,7 +248,7 @@ export const ProgressMeetupRequest = z.object({ status: z.enum(["met", "building
 export type ProgressMeetupRequest = z.infer<typeof ProgressMeetupRequest>;
 
 // ── POST /api/plans/checkout ── (session) Mollie test checkout for Pro
-export const CreatePlanCheckoutRequest = z.object({ plan: z.literal("pro") });
+export const CreatePlanCheckoutRequest = z.object({ plan: z.enum(["pro", "elite"]) });
 export type CreatePlanCheckoutRequest = z.infer<typeof CreatePlanCheckoutRequest>;
 export const CreatePlanCheckoutResponse = z.object({
   checkoutId: z.string().uuid(),
@@ -257,6 +263,21 @@ export const PlanCheckoutResponse = z.object({
   plan: Plan,
 });
 export type PlanCheckoutResponse = z.infer<typeof PlanCheckoutResponse>;
+
+export const CreateVenueRequest = z.object({
+  name: z.string().trim().min(1).max(80),
+  presence: VenuePresence,
+});
+export type CreateVenueRequest = z.infer<typeof CreateVenueRequest>;
+export const VenuesResponse = z.object({ venues: z.array(Venue) });
+export type VenuesResponse = z.infer<typeof VenuesResponse>;
+
+export const ConnectChatgptRequest = z.object({
+  url: z.string().url().max(500).nullable(),
+});
+export type ConnectChatgptRequest = z.infer<typeof ConnectChatgptRequest>;
+export const ConnectChatgptResponse = z.object({ chatgptUrl: z.string().nullable() });
+export type ConnectChatgptResponse = z.infer<typeof ConnectChatgptResponse>;
 
 // ── POST /api/meetups/:id/messages ── (session, either builder, meetup still open)
 export const SendMeetupMessageRequest = z.object({

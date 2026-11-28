@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectDetailResponse, UserPublic } from "@halfbuilt/shared";
+import { planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -137,7 +138,7 @@ export function ProjectDetailClient() {
                   index={i}
                   mockMode={mockMode}
                   ownerView={isOwner}
-                  canMessage={viewer?.plan === "pro"}
+                  canMessage={viewer ? planCovers(viewer.plan, "pro") : false}
                   focusProjectId={project.id}
                 />
               ))}

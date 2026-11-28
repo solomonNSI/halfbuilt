@@ -1,6 +1,7 @@
 "use client";
 
 import type { Meetup, UserPublic } from "@halfbuilt/shared";
+import { planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -165,7 +166,7 @@ export function NotificationBell({ user }: NotificationBellProps) {
                 busy={busyId === m.id}
                 onAccept={() => void respond(m.id, "accept")}
                 onDecline={() => void respond(m.id, "decline")}
-                canMessage={mockMode || user.plan === "pro"}
+                canMessage={mockMode || planCovers(user.plan, "pro")}
               />
             ))}
 

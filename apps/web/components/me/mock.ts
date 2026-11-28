@@ -299,6 +299,15 @@ export const MOCK_ME: MeResponse = {
       createdAt: ISO(-4),
     },
   ],
+  venues: [
+    {
+      id: "v1000000-0000-4000-8000-000000000001",
+      name: "today's hackathon",
+      presence: "here",
+      createdAt: ISO(0),
+    },
+  ],
+  chatgptUrl: null,
 };
 
 export const MOCK_PROJECT_DETAIL: ProjectDetailResponse = {

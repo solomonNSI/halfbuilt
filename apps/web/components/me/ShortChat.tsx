@@ -1,7 +1,7 @@
 "use client";
 
 import type { Meetup } from "@halfbuilt/shared";
-import { MEETUP_MESSAGE_MAX_CHARS, chatMessageLimit } from "@halfbuilt/shared";
+import { MEETUP_MESSAGE_MAX_CHARS, chatMessageLimit, planCovers } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
@@ -20,7 +20,7 @@ export function ShortChat({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const viewer = meetup.fromUser.id === viewerId ? meetup.fromUser : meetup.toUser;
-  const canWrite = mock || viewer.plan === "pro";
+  const canWrite = mock || planCovers(viewer.plan, "pro");
   const cap = chatMessageLimit(meetup.fromUser.plan, meetup.toUser.plan);
   const full = meetup.messages.length >= cap;
 

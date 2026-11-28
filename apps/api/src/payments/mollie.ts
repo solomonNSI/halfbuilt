@@ -1,6 +1,6 @@
 import createMollieClient, { type MollieClient } from "@mollie/api-client";
 import { and, db, eq, payments, planCheckouts, stakes, users, type Stake } from "@halfbuilt/db";
-import { PRO_PRICE_CENTS, STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
+import { planCovers, STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
 import { env } from "../env";
 import { recordEvent } from "../lib/events";
 import { HttpError } from "../lib/http";
@@ -215,8 +215,13 @@ export async function createStakePayment(input: {
   };
 }
 
-/** €9 test checkout that upgrades the user to Pro. Mollie failures become 502. */
-export async function createPlanPayment(input: { checkoutId: string; userId: string }): Promise<CreatedStakePayment> {
+/** Test checkout that upgrades the user to Pro or Elite. Mollie failures become 502. */
+export async function createPlanPayment(input: {
+  checkoutId: string;
+  userId: string;
+  plan: "pro" | "elite";
+  amountCents: number;
+}): Promise<CreatedStakePayment> {
   let mollie: MollieClient;
   try {
     mollie = getMollie();
@@ -228,14 +233,14 @@ export async function createPlanPayment(input: { checkoutId: string; userId: str
   let payment: PaymentSnapshot;
   try {
     payment = await mollie.payments.create({
-      amount: { currency: "EUR", value: eurosFromCents(PRO_PRICE_CENTS) },
-      description: "Halfbuilt Pro",
+      amount: { currency: "EUR", value: eurosFromCents(input.amountCents) },
+      description: input.plan === "elite" ? "Halfbuilt Elite" : "Halfbuilt Pro",
       redirectUrl: `${env.WEB_ORIGIN}/plans?checkout=${input.checkoutId}`,
       metadata: {
         kind: "plan",
         planCheckoutId: input.checkoutId,
         userId: input.userId,
-        plan: "pro",
+        plan: input.plan,
       },
       ...(webhookUrl ? { webhookUrl } : {}),
     });
@@ -317,12 +322,16 @@ async function applyPlanPayment(payment: PaymentSnapshot): Promise<void> {
     });
 
   if (payment.status === "paid") {
-    await db.update(users).set({ plan: "pro" }).where(eq(users.id, checkout.userId));
+    const person = await db.select({ plan: users.plan }).from(users).where(eq(users.id, checkout.userId)).limit(1);
+    const next = checkout.plan;
+    if (person[0] && planCovers(next, person[0].plan)) {
+      await db.update(users).set({ plan: next }).where(eq(users.id, checkout.userId));
+    }
     await db
       .update(planCheckouts)
       .set({ status: "paid", paidAt: checkout.paidAt ?? new Date(), molliePaymentId: payment.id })
       .where(eq(planCheckouts.id, checkout.id));
-    console.log(`user ${checkout.userId} upgraded to pro`);
+    console.log(`user ${checkout.userId} plan checkout ${next} paid`);
     return;
   }
 

@@ -51,6 +51,9 @@ export type EventKind = z.infer<typeof EventKind>;
 export const Plan = z.enum(PLANS);
 export type Plan = z.infer<typeof Plan>;
 
+export const VenuePresence = z.enum(["here", "been"]);
+export type VenuePresence = z.infer<typeof VenuePresence>;
+
 export const MeetupStatus = z.enum([
   "requested", // waiting for the other builder
   "accepted",
@@ -61,6 +64,14 @@ export const MeetupStatus = z.enum([
 export type MeetupStatus = z.infer<typeof MeetupStatus>;
 
 export const Uuid = z.string().uuid();
+
+export const Venue = z.object({
+  id: Uuid,
+  name: z.string(),
+  presence: VenuePresence,
+  createdAt: z.string().datetime({ offset: true }),
+});
+export type Venue = z.infer<typeof Venue>;
 
 export const UserPublic = z.object({
   id: Uuid,

@@ -2,6 +2,7 @@ import type { z } from "zod";
 import {
   ApiError,
   CreateStakeResponse,
+  ConnectChatgptResponse,
   CreatePlanCheckoutResponse,
   CreateUnpushedProjectResponse,
   GraphResponse,
@@ -16,9 +17,12 @@ import {
   ScanStatusResponse,
   ShipStakeResponse,
   StakeDetailResponse,
+  VenuesResponse,
   WallResponse,
   type CreateMeetupRequest,
+  type ConnectChatgptRequest,
   type CreatePlanCheckoutRequest,
+  type CreateVenueRequest,
   type CreateStakeRequest,
   type CreateUnpushedProjectRequest,
   type ProgressMeetupRequest,
@@ -72,6 +76,10 @@ export const api = {
   createPlanCheckout: (body: CreatePlanCheckoutRequest) =>
     request(CreatePlanCheckoutResponse, "/api/plans/checkout", { method: "POST", body: json(body) }),
   planCheckout: (id: string) => request(PlanCheckoutResponse, `/api/plans/checkout/${id}`),
+  addVenue: (body: CreateVenueRequest) => request(VenuesResponse, "/api/me/venues", { method: "POST", body: json(body) }),
+  removeVenue: (id: string) => request(VenuesResponse, `/api/me/venues/${id}`, { method: "DELETE" }),
+  connectChatgpt: (body: ConnectChatgptRequest) =>
+    request(ConnectChatgptResponse, "/api/me/chatgpt", { method: "POST", body: json(body) }),
   graph: (focus?: string) => request(GraphResponse, `/api/graph${focus ? `?focus=${focus}` : ""}`),
   wall: (since?: string) => request(WallResponse, `/api/wall${since ? `?since=${encodeURIComponent(since)}` : ""}`),
   project: (id: string) => request(ProjectDetailResponse, `/api/projects/${id}`),
