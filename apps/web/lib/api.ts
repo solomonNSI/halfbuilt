@@ -20,6 +20,7 @@ import {
   type CreateUnpushedProjectRequest,
   type ProgressMeetupRequest,
   type RespondMeetupRequest,
+  type SendMeetupMessageRequest,
   type ErrorCode,
   type JoinRequest,
   type PatchProjectRequest,
@@ -86,6 +87,8 @@ export const api = {
     request(MeetupResponse, `/api/meetups/${id}/respond`, { method: "POST", body: json(body) }),
   progressMeetup: (id: string, body: ProgressMeetupRequest) =>
     request(MeetupResponse, `/api/meetups/${id}/progress`, { method: "POST", body: json(body) }),
+  sendMeetupMessage: (id: string, body: SendMeetupMessageRequest) =>
+    request(MeetupResponse, `/api/meetups/${id}/messages`, { method: "POST", body: json(body) }),
   logout: () => fetch("/auth/logout", { method: "POST", credentials: "include" }),
   verifyUrl: (returnTo: string) => `/auth/github?returnTo=${encodeURIComponent(returnTo)}`,
 };

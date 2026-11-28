@@ -3,6 +3,7 @@
 import type { Meetup, UserPublic } from "@halfbuilt/shared";
 import { Avatar } from "@/components/ui/Avatar";
 import { partnerUser } from "@/components/me/meetupUtils";
+import { ShortChat } from "@/components/me/ShortChat";
 
 type MeetupsPanelProps = {
   meetups: Meetup[];
@@ -12,6 +13,7 @@ type MeetupsPanelProps = {
   onDecline: (id: string) => void;
   onMet: (id: string) => void;
   onBuilding: (id: string) => void;
+  mock?: boolean;
 };
 
 export function MeetupsPanel({
@@ -22,6 +24,7 @@ export function MeetupsPanel({
   onDecline,
   onMet,
   onBuilding,
+  mock = false,
 }: MeetupsPanelProps) {
   const visible = meetups.filter((m) => m.status !== "declined");
   if (visible.length === 0) return null;
@@ -39,6 +42,8 @@ export function MeetupsPanel({
           busy={busyId === m.id}
           onAccept={() => onAccept(m.id)}
           onDecline={() => onDecline(m.id)}
+          viewerId={viewer.id}
+          mock={mock}
         />
       ))}
 
@@ -50,15 +55,19 @@ export function MeetupsPanel({
           busy={busyId === m.id}
           onMet={() => onMet(m.id)}
           onBuilding={() => onBuilding(m.id)}
+          mock={mock}
         />
       ))}
 
       {outgoingWait.map((m) => {
         const partner = partnerUser(m, viewer.id);
         return (
-          <p key={m.id} className="meet-wait">
-            waiting for @{partner.login}…
-          </p>
+          <article key={m.id} className="sk-terminal w-full">
+            <div className="panel-inner">
+              <p className="meet-wait">waiting for @{partner.login}…</p>
+              <ShortChat meetup={m} viewerId={viewer.id} mock={mock} />
+            </div>
+          </article>
         );
       })}
     </section>
@@ -70,11 +79,15 @@ function IncomingRequestCard({
   busy,
   onAccept,
   onDecline,
+  viewerId,
+  mock,
 }: {
   meetup: Meetup;
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
+  viewerId: string;
+  mock: boolean;
 }) {
   return (
     <article className="sk-terminal w-full">
@@ -92,6 +105,7 @@ function IncomingRequestCard({
           <span className="text-fg">{meetup.toProject.title}</span>
         </p>
         {meetup.prompt ? <p className="meet-now-prompt mt-3">{meetup.prompt}</p> : null}
+        <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <sakuga-button type="button" disabled={busy} onClick={() => onAccept()}>
             Accept
@@ -111,12 +125,14 @@ function ActiveMeetCard({
   busy,
   onMet,
   onBuilding,
+  mock,
 }: {
   meetup: Meetup;
   viewerId: string;
   busy: boolean;
   onMet: () => void;
   onBuilding: () => void;
+  mock: boolean;
 }) {
   const partner = partnerUser(meetup, viewerId);
   const self = meetup.fromUser.id === viewerId ? meetup.fromUser : meetup.toUser;
@@ -141,6 +157,7 @@ function ActiveMeetCard({
             <span className="text-2xl text-muted">↔</span>
             <Avatar src={partner.avatarUrl} login={partner.login} size="lg" />
           </div>
+          <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
         </div>
       </article>
     );
@@ -179,6 +196,7 @@ function ActiveMeetCard({
             </sakuga-button>
           </div>
         ) : null}
+        <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
       </div>
     </article>
   );

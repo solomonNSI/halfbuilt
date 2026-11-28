@@ -582,6 +582,7 @@ export function MePageClient() {
               onDecline={(id) => void handleMeetDecline(id)}
               onMet={(id) => void handleMeetMet(id)}
               onBuilding={(id) => void handleMeetBuilding(id)}
+              mock={mockMode}
             />
           </section>
         ) : null}

@@ -1,10 +1,12 @@
 import { Router } from "express";
 import {
   and,
+  asc,
   db,
   desc,
   eq,
   inArray,
+  meetupMessages,
   meetups,
   or,
   projects,
@@ -16,10 +18,12 @@ import {
 import { meetupPrompt, type MeetupSide } from "@halfbuilt/ai";
 import {
   CreateMeetupRequest,
+  MEETUP_MESSAGE_LIMIT,
   MeetupResponse,
   MeetupsResponse,
   ProgressMeetupRequest,
   RespondMeetupRequest,
+  SendMeetupMessageRequest,
   Uuid,
   type Meetup,
   type MeetupStatus,
@@ -110,6 +114,30 @@ meetupsRouter.post("/:id/progress", requireUser, async (req, res) => {
   }
   const saved = await advanceMeetup(row, body.status);
   send(res, MeetupResponse, { meetup: await toMeetup(user.id, saved) });
+});
+
+meetupsRouter.post("/:id/messages", requireUser, async (req, res) => {
+  const id = parse(Uuid, routeId(req.params.id));
+  const body = parse(SendMeetupMessageRequest, req.body);
+  const text = body.body.trim();
+  if (!text) throw badRequest("Write a short line");
+  const user = currentUser(res);
+  const row = await loadMeetup(id);
+  if (row.fromUserId !== user.id && row.toUserId !== user.id) {
+    throw forbidden("Only the two builders can write here");
+  }
+  if (row.status === "declined") throw conflict("This meetup is closed");
+
+  const prior = await db
+    .select({ id: meetupMessages.id })
+    .from(meetupMessages)
+    .where(eq(meetupMessages.meetupId, id));
+  if (prior.length >= MEETUP_MESSAGE_LIMIT) {
+    throw conflict("This chat stays short — eight lines is the cap");
+  }
+
+  await db.insert(meetupMessages).values({ meetupId: id, userId: user.id, body: text });
+  send(res, MeetupResponse, { meetup: await toMeetup(user.id, row) });
 });
 
 function routeId(value: string | string[] | undefined): string {
@@ -234,6 +262,23 @@ async function toMeetups(viewerId: string, rows: MeetupRow[]): Promise<Meetup[]>
   ]);
   const usersById = new Map(userRows.map((user) => [user.id, toUserPublic(user)]));
   const projectsById = new Map(summaries.map((summary) => [summary.id, summary]));
+  const messageRows = await db
+    .select()
+    .from(meetupMessages)
+    .where(inArray(meetupMessages.meetupId, rows.map((row) => row.id)))
+    .orderBy(asc(meetupMessages.createdAt), asc(meetupMessages.id));
+  const messagesByMeetup = new Map<string, Meetup["messages"]>();
+  for (const message of messageRows) {
+    const list = messagesByMeetup.get(message.meetupId) ?? [];
+    list.push({
+      id: message.id,
+      userId: message.userId,
+      login: usersById.get(message.userId)?.login ?? "someone",
+      body: message.body,
+      createdAt: message.createdAt.toISOString(),
+    });
+    messagesByMeetup.set(message.meetupId, list);
+  }
   const out: Meetup[] = [];
   for (const row of rows) {
     const fromUser = usersById.get(row.fromUserId);
@@ -250,6 +295,7 @@ async function toMeetups(viewerId: string, rows: MeetupRow[]): Promise<Meetup[]>
       fromProject,
       toProject,
       prompt: row.prompt,
+      messages: messagesByMeetup.get(row.id) ?? [],
       createdAt: row.createdAt.toISOString(),
       acceptedAt: row.acceptedAt ? row.acceptedAt.toISOString() : null,
       metAt: row.metAt ? row.metAt.toISOString() : null,

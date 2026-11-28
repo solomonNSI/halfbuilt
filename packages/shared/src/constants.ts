@@ -11,3 +11,6 @@ export const EMBEDDING_DIMENSIONS = 1536;
 export const TWIN_LABEL_MAX_WORDS = 6;
 export const SEED_GITHUB_LOGIN = "solomonNSI";
 export const SEED_REPO_COUNT = 5;
+/** A meetup chat stays short: a few lines, not an inbox. */
+export const MEETUP_MESSAGE_MAX_CHARS = 160;
+export const MEETUP_MESSAGE_LIMIT = 8;

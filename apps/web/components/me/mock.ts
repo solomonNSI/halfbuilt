@@ -341,6 +341,15 @@ export const MOCK_MEETUPS: Meetup[] = [
     fromProject: mockTwin1.theirs,
     toProject: mockTwin1.mine,
     prompt: "Compare webhook deploy paths — yours works locally, theirs needs auth.",
+    messages: [
+      {
+        id: "d5000000-0000-4000-8000-000000000001",
+        userId: mockTwin1.theirOwner.id,
+        login: mockTwin1.theirOwner.login,
+        body: "Your webhook works locally. Mine dies on auth. Five minutes at the wall?",
+        createdAt: ISO(-1),
+      },
+    ],
     createdAt: ISO(-1),
     acceptedAt: null,
     metAt: null,
@@ -366,6 +375,7 @@ export const MOCK_MEETUPS: Meetup[] = [
       title: "sync-cli",
     },
     prompt: "You both have working parsers — agree on one export format at the wall.",
+    messages: [],
     createdAt: ISO(-2),
     acceptedAt: ISO(-1),
     metAt: null,

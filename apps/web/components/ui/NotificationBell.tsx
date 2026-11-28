@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { partnerUser } from "@/components/me/meetupUtils";
+import { ShortChat } from "@/components/me/ShortChat";
 import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 import {
   acquireMeetupsPoll,
@@ -159,6 +160,8 @@ export function NotificationBell({ user }: NotificationBellProps) {
               <IncomingNotif
                 key={m.id}
                 meetup={m}
+                viewerId={user.id}
+                mock={mockMode}
                 busy={busyId === m.id}
                 onAccept={() => void respond(m.id, "accept")}
                 onDecline={() => void respond(m.id, "decline")}
@@ -173,13 +176,15 @@ export function NotificationBell({ user }: NotificationBellProps) {
                 {m.prompt ? (
                   <p className="notif-prompt">{m.prompt}</p>
                 ) : null}
+                <ShortChat meetup={m} viewerId={user.id} mock={mockMode} />
               </div>
             ))}
 
             {outgoingWait.map((m) => (
-              <p key={m.id} className="notif-wait text-sm text-muted">
-                waiting for @{partnerUser(m, user.id).login}…
-              </p>
+              <div key={m.id} className="notif-item">
+                <p className="notif-wait text-sm text-muted">waiting for @{partnerUser(m, user.id).login}…</p>
+                <ShortChat meetup={m} viewerId={user.id} mock={mockMode} />
+              </div>
             ))}
           </div>
         </div>
@@ -190,11 +195,15 @@ export function NotificationBell({ user }: NotificationBellProps) {
 
 function IncomingNotif({
   meetup,
+  viewerId,
+  mock,
   busy,
   onAccept,
   onDecline,
 }: {
   meetup: Meetup;
+  viewerId: string;
+  mock: boolean;
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
@@ -212,6 +221,7 @@ function IncomingNotif({
         {theirProject.title} × {yourProject.title}
       </p>
       {meetup.prompt ? <p className="notif-prompt">{meetup.prompt}</p> : null}
+      <ShortChat meetup={meetup} viewerId={viewerId} mock={mock} />
       <div className="notif-actions">
         <button type="button" className="join-link text-xs" disabled={busy} onClick={onAccept}>
           {busy ? "…" : "Accept"}

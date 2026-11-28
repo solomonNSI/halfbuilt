@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEETUP_MESSAGE_MAX_CHARS } from "./constants";
 import {
   GraphLink,
   GraphNode,
@@ -238,6 +239,12 @@ export type RespondMeetupRequest = z.infer<typeof RespondMeetupRequest>;
 // ── POST /api/meetups/:id/progress ── (session, either side; accepted → met → building)
 export const ProgressMeetupRequest = z.object({ status: z.enum(["met", "building"]) });
 export type ProgressMeetupRequest = z.infer<typeof ProgressMeetupRequest>;
+
+// ── POST /api/meetups/:id/messages ── (session, either builder, meetup still open)
+export const SendMeetupMessageRequest = z.object({
+  body: z.string().max(MEETUP_MESSAGE_MAX_CHARS),
+});
+export type SendMeetupMessageRequest = z.infer<typeof SendMeetupMessageRequest>;
 
 // ── POST /webhooks/mollie ── (API host, form-encoded `id=tr_...`) → 200 always after idempotent update
 

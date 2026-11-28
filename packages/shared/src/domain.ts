@@ -208,6 +208,15 @@ export const WallStats = z.object({
 });
 export type WallStats = z.infer<typeof WallStats>;
 
+export const MeetupMessage = z.object({
+  id: Uuid,
+  userId: Uuid,
+  login: z.string(),
+  body: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
+});
+export type MeetupMessage = z.infer<typeof MeetupMessage>;
+
 export const Meetup = z.object({
   id: Uuid,
   status: MeetupStatus,
@@ -219,6 +228,8 @@ export const Meetup = z.object({
   toProject: ProjectSummary,
   /** One sentence on both screens: what to talk about / try together right now. */
   prompt: z.string(),
+  /** Short thread between the two builders. Capped. */
+  messages: z.array(MeetupMessage),
   createdAt: z.string().datetime({ offset: true }),
   acceptedAt: z.string().datetime({ offset: true }).nullable(),
   metAt: z.string().datetime({ offset: true }).nullable(),

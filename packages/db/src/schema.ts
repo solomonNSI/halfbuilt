@@ -259,6 +259,23 @@ export const meetups = pgTable(
   (t) => [index("meetups_to_idx").on(t.toUserId, t.status), index("meetups_from_idx").on(t.fromUserId, t.status)],
 );
 
+/** A few lines between the two people on a meetup. Not an inbox. */
+export const meetupMessages = pgTable(
+  "meetup_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    meetupId: uuid("meetup_id")
+      .notNull()
+      .references(() => meetups.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("meetup_messages_meetup_idx").on(t.meetupId, t.createdAt)],
+);
+
 /** Feed for the /wall spotlight. */
 export const events = pgTable(
   "events",

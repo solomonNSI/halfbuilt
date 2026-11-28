@@ -97,6 +97,7 @@ export function TwinRow({
           fromProject: twin.mine,
           toProject: twin.theirs,
           prompt: twin.whyTalk ?? "Compare where you both stalled and what still works.",
+          messages: [],
           createdAt: new Date().toISOString(),
           acceptedAt: null,
           metAt: null,
