@@ -28,7 +28,7 @@ export function GraphToggle({ checked, disabled, onChange }: GraphToggleProps) {
   }, [onChange]);
 
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold italic text-muted">
+    <label className="flex w-full cursor-pointer items-center gap-2 text-sm font-semibold text-muted sm:w-auto">
       <sakuga-toggle ref={ref} label="On graph" checked={checked} disabled={disabled} />
       <span>On graph</span>
     </label>

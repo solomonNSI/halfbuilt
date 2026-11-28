@@ -11,6 +11,7 @@ import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TwinRow } from "@/components/me/TwinRow";
 import { MOCK_PROJECT_DETAIL, MOCK_PROJECT_ID } from "@/components/me/mock";
+import { Kicker } from "@/components/ui/Kicker";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 
 export function ProjectDetailClient() {
@@ -45,7 +46,7 @@ export function ProjectDetailClient() {
 
   if (!data && !error) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-16">
+      <main className="sk-page mx-auto w-full max-w-3xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <p className="text-muted">Loading project…</p>
       </main>
     );
@@ -53,7 +54,7 @@ export function ProjectDetailClient() {
 
   if (!data) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-16">
+      <main className="sk-page mx-auto w-full max-w-3xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <p className="text-reviving">{error}</p>
         <Link href="/me" className="sk-link mt-4 inline-block">
           ← Back to /me
@@ -66,19 +67,23 @@ export function ProjectDetailClient() {
 
   return (
     <>
-      <SakugaScripts names={["checkbox"]} />
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <Link href="/me" className="text-sm font-bold italic text-muted hover:text-accent">
+      <SakugaScripts names={["checkbox"]} paletteBoot />
+      <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
+        <Link href="/me" className="text-sm font-bold text-muted hover:text-accent">
           ← Your projects
         </Link>
 
-        <header className="mt-6 flex flex-wrap items-start gap-4">
+        <Kicker className="mt-6">/// PROJECT</Kicker>
+
+        <header className="mt-2 flex flex-wrap items-start gap-3 sm:gap-4">
           <Avatar src={owner.avatarUrl} login={owner.login} size="lg" />
-          <div>
-            <h1 className="sk-display text-4xl">{project.title}</h1>
-            <p className="font-medium italic text-muted">
+          <div className="min-w-0 flex-1">
+            <h1 className="sk-display break-words text-[clamp(1.75rem,6vw,2.5rem)]">{project.title}</h1>
+            <p className="break-words font-medium text-muted">
               @{owner.login}
-              {project.repoFullName ? ` · ${project.repoFullName}` : ""}
+              {project.repoFullName ? (
+                <span className="break-all"> · {project.repoFullName}</span>
+              ) : null}
             </p>
             {project.stage ? (
               <div className="mt-2">
@@ -99,7 +104,9 @@ export function ProjectDetailClient() {
 
         {twins.length > 0 ? (
           <section className="mt-12">
-            <h2 className="sk-display text-3xl">Twins</h2>
+            <h2 className="sk-display text-[clamp(1.5rem,5vw,1.875rem)]">
+              <span className="sk-lime">Twins</span>
+            </h2>
             <div className="mt-4 flex flex-col gap-5">
               {twins.map((t, i) => (
                 <TwinRow key={t.edgeId} twin={t} index={i} />
@@ -109,9 +116,11 @@ export function ProjectDetailClient() {
         ) : null}
 
         <section className="mt-12">
-          <h2 className="sk-display text-3xl">Reviewer report</h2>
+          <h2 className="sk-display text-[clamp(1.5rem,5vw,1.875rem)]">
+            Reviewer <span className="sk-lime">report</span>
+          </h2>
           {report ? (
-            <Card className="mt-5 space-y-6">
+            <Card className="mt-5 space-y-6" filename="report.md" tag="REVIEWER">
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-widest text-muted">Missing to finish</h3>
                 <ul className="mt-3 flex flex-col gap-2">
@@ -146,7 +155,7 @@ export function ProjectDetailClient() {
               </div>
             </Card>
           ) : (
-            <div className="sk-card mt-5 p-6 text-muted">
+            <div className="sk-terminal mt-5 p-6 text-muted">
               Full Reviewer report unlocks when you stake to revive.
             </div>
           )}

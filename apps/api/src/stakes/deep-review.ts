@@ -1,4 +1,4 @@
-import { reviewRepo, type ReviewResult } from "@halfbuilt/ai";
+import { reviewRepo } from "@halfbuilt/ai";
 import { db, eq, projects, type Project } from "@halfbuilt/db";
 import { README_MAX_CHARS, RepoFacts, ReviewerOutput, type RepoFacts as Facts } from "@halfbuilt/shared";
 import { env } from "../env";
@@ -6,12 +6,8 @@ import { isDeepReview } from "../lib/serialize";
 
 const inFlight = new Set<string>();
 
-type DeepReview = (facts: Facts, options?: { deep?: boolean }) => Promise<ReviewResult>;
-
-/** Always forwards `{ deep: true }`. Current `reviewRepo` ignores unknown extra args until that options parameter lands. */
-async function reviewDeep(facts: Facts): Promise<ReviewResult> {
-  const run = reviewRepo as DeepReview;
-  return run(facts, { deep: true });
+async function reviewDeep(facts: Facts) {
+  return reviewRepo(facts, { deep: true });
 }
 
 function ghHeaders(): Record<string, string> {

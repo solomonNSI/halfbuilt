@@ -5,7 +5,7 @@ export default function ProjectPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-3xl px-6 py-16">
+        <main className="sk-page mx-auto w-full max-w-3xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
           <p className="text-muted">Loading…</p>
         </main>
       }

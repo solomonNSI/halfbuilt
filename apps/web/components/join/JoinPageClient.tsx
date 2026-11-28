@@ -4,13 +4,14 @@ import type { ScanStatus } from "@halfbuilt/shared";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
+import { Kicker } from "@/components/ui/Kicker";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 
 const PLAYFUL: Record<string, string> = {
   queued: "The Reviewer is queuing your READMEs…",
   running: "The Reviewer is reading your READMEs…",
-  done: "Done — twins incoming.",
+  done: "Done — pick your halfbuilts.",
   failed: "The Reviewer tripped on a README.",
 };
 
@@ -36,7 +37,7 @@ export function JoinPageClient() {
             fxBurstAt(bar, { r: 64 });
             fxSfxAt(bar, "don");
           }
-          window.setTimeout(() => router.replace("/me"), 900);
+          window.setTimeout(() => router.replace("/join/pick"), 900);
         }
         return;
       }
@@ -81,32 +82,54 @@ export function JoinPageClient() {
   const label = scan ? `${scan.processed} / ${scan.total} READMEs` : "Connecting…";
 
   return (
-  <>
-    <SakugaScripts names={["progress", "button"]} />
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-10 px-6 py-16">
-      <h1 className="sk-display text-4xl md:text-5xl">Reviewing your repos</h1>
-      <p className="text-lg font-medium italic text-muted">{subtitle}</p>
+    <>
+      <SakugaScripts names={["progress", "button"]} paletteBoot />
+      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:gap-8 sm:py-16">
+        <Kicker>/// STEP 1 / SCAN</Kicker>
+        <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">
+          Reviewing your <span className="sk-lime">repos.</span>
+        </h1>
+        <p className="text-sm text-muted sm:text-[15px]">{subtitle}</p>
 
-      <sakuga-progress ref={progressRef} label={label} value={0} />
-
-      {!scan ? <p className="text-muted">Connecting to the Reviewer…</p> : null}
-
-      {status === "failed" ? (
-        <div className="sk-card max-w-md space-y-4 p-5">
-          <p className="font-medium text-reviving">{scan?.error ?? "Scan failed"}</p>
-          <sakuga-button
-            type="button"
-            variant="secondary"
-            disabled={rescanBusy}
-            onClick={() => void handleRescan()}
-          >
-            {rescanBusy ? "Retrying…" : "Try again"}
-          </sakuga-button>
+        <div className="sk-terminal scan-live">
+          <div className="panel-head">
+            <span className="panel-head-title">
+              <span className="panel-head-dot" aria-hidden />
+              reviewer.run
+            </span>
+            <span className="panel-head-tag">REVIEWER</span>
+          </div>
+          <div className="panel-inner">
+            <sakuga-progress ref={progressRef} label={label} value={0} />
+            {!scan ? <p className="mt-3 text-sm text-muted">Connecting to the Reviewer…</p> : null}
+          </div>
         </div>
-      ) : null}
 
-      {error ? <p className="text-sm text-reviving">{error}</p> : null}
-    </main>
-  </>
+        {status === "failed" ? (
+          <div className="sk-terminal w-full max-w-md">
+            <div className="panel-head">
+              <span className="panel-head-title">
+                <span className="panel-head-dot" aria-hidden />
+                reviewer.err
+              </span>
+              <span className="panel-head-tag">LOCAL</span>
+            </div>
+            <div className="panel-inner space-y-4">
+              <p className="sk-error border-0 p-0">{scan?.error ?? "Scan failed"}</p>
+              <sakuga-button
+                type="button"
+                variant="secondary"
+                disabled={rescanBusy}
+                onClick={() => void handleRescan()}
+              >
+                {rescanBusy ? "Retrying…" : "Try again"}
+              </sakuga-button>
+            </div>
+          </div>
+        ) : null}
+
+        {error ? <p className="sk-error">{error}</p> : null}
+      </main>
+    </>
   );
 }

@@ -14,17 +14,29 @@ type ProjectCardProps = {
   onToggleSelected: (id: string, selected: boolean) => void;
   onConfessionBlur: (id: string, confession: string) => void;
   toggleBusy?: boolean;
+  highlighted?: boolean;
 };
 
-export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggleBusy }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  onToggleSelected,
+  onConfessionBlur,
+  toggleBusy,
+  highlighted,
+}: ProjectCardProps) {
   const pct = project.percentBuilt ?? 0;
   const reviving = project.activeStake?.status === "active";
 
   return (
-    <SkCard>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href={`/p/${project.id}`} className="sk-display text-xl hover:text-accent">
+    <SkCard
+      id={`project-${project.id}`}
+      filename="project.md"
+      tag="LOCAL"
+      className={highlighted ? "sk-stake-pulse" : ""}
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <Link href={`/p/${project.id}`} className="sk-display break-words text-lg hover:text-accent">
             {project.title}
           </Link>
           {project.stage ? (
@@ -33,11 +45,13 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
             </p>
           ) : null}
         </div>
-        <GraphToggle
-          checked={project.selected}
-          disabled={toggleBusy}
-          onChange={(sel) => onToggleSelected(project.id, sel)}
-        />
+        <div className="shrink-0 border-t border-line pt-3 sm:border-t-0 sm:pt-0">
+          <GraphToggle
+            checked={project.selected}
+            disabled={toggleBusy}
+            onChange={(sel) => onToggleSelected(project.id, sel)}
+          />
+        </div>
       </div>
 
       {project.percentBuilt != null ? (
@@ -59,7 +73,7 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
       ) : null}
 
       <div className="mt-4">
-        <label className="text-xs font-extrabold uppercase tracking-widest text-muted">Why did it die?</label>
+        <label className="text-[10px] font-bold uppercase tracking-widest text-muted">Why did it die?</label>
         <textarea
           key={project.id}
           defaultValue={project.confession ?? ""}
@@ -71,8 +85,10 @@ export function ProjectCard({ project, onToggleSelected, onConfessionBlur, toggl
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <StakeButton project={project} />
+      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-3">
+        <div className="sk-stake-slot">
+          <StakeButton project={project} />
+        </div>
         {reviving && project.activeStake ? (
           <>
             <Countdown deadlineAt={project.activeStake.deadlineAt} prefix="reviving" />

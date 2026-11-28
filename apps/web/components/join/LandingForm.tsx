@@ -54,40 +54,44 @@ export function LandingForm() {
 
   return (
     <>
-      <SakugaScripts names={["button", "input"]} />
+      <SakugaScripts names={["button", "input"]} paletteBoot />
 
-      <div className="flex w-full flex-col gap-6">
+      <div className="flex w-full flex-col gap-5">
         {existingLogin ? (
-          <Link href="/me" className="sk-link text-lg">
+          <Link href="/me" className="join-link w-full justify-center sm:w-auto">
             Continue as @{existingLogin} →
           </Link>
         ) : null}
 
         <form
+          className="flex w-full max-w-full flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             void handleJoin();
           }}
         >
-          <sakuga-input
-            ref={inputRef}
-            label="GitHub username"
-            placeholder="your GitHub username"
-            type="text"
-            disabled={busy}
-          />
-          <div className="mt-4">
-            <sakuga-button ref={buttonRef} type="submit" disabled={busy}>
-              {busy ? "Finding…" : "Find my twins"}
-            </sakuga-button>
+          <div className="input-line">
+            <span className="input-line-prefix" aria-hidden>
+              @
+            </span>
+            <sakuga-input
+              ref={inputRef}
+              label="GitHub username"
+              placeholder="your-github-username"
+              type="text"
+              disabled={busy}
+            />
           </div>
+          <sakuga-button ref={buttonRef} type="submit" disabled={busy}>
+            {busy ? "Finding…" : "Find my twins"}
+          </sakuga-button>
         </form>
 
-        {error ? <p className="font-semibold italic text-reviving">{error}</p> : null}
+        {error ? <p className="sk-error">{error}</p> : null}
 
-        <p className="text-sm text-muted">
+        <p className="text-xs leading-relaxed text-muted">
           Public repos, READMEs only. Nothing stored but a summary.{" "}
-          <Link href="/wall" className="sk-link text-sm">
+          <Link href="/wall" className="sk-link text-xs">
             Watch the wall →
           </Link>
         </p>

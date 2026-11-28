@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { SkCard } from "@/components/sakuga/SkCard";
-import { fxBurstAt, fxPuffAt, fxSfxAt } from "@/components/sakuga/fx";
+import { applyPitchPalette, fxBurstAt, fxPuffAt, fxSfxAt } from "@/components/sakuga/fx";
 import { ApiRequestError, api } from "@/lib/api";
 
 function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
@@ -25,7 +25,7 @@ function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <p className="max-w-full font-[family-name:var(--font-display)] text-[clamp(1.75rem,9vw,3.75rem)] font-extrabold italic leading-none tracking-tight text-ink">
+    <p className="sk-display max-w-full text-[clamp(1.75rem,9vw,3.75rem)]">
       {days}d {pad(hours)}:{pad(minutes)}:{pad(seconds)}
     </p>
   );
@@ -44,7 +44,7 @@ function ReportView({ report }: { report: ProjectReport }) {
     <section className="flex w-full min-w-0 flex-col gap-8">
       <div>
         <Eyebrow>Why it died</Eyebrow>
-        <p className="mt-2 border-l-[3px] border-pink pl-4 text-lg text-ink">{report.whyItDied}</p>
+        <p className="mt-2 border-l border-accent pl-4 font-mono text-base text-fg">{report.whyItDied}</p>
       </div>
 
       <div>
@@ -53,7 +53,7 @@ function ReportView({ report }: { report: ProjectReport }) {
           {report.missingToFinish.map((item) => (
             <li
               key={item}
-              className="flex w-full min-w-0 items-start gap-3 break-words rounded-[15px] border-2 border-ink bg-panel px-3 py-2 shadow-[2px_3px_0_#b8b3ff] sm:border-[3px] sm:shadow-[var(--shadow-sk-sm)]"
+              className="flex w-full min-w-0 items-start gap-3 break-words border border-line bg-bg px-3 py-2 font-mono text-sm text-fg"
             >
               <span className="mt-0.5 font-extrabold text-accent" aria-hidden>
                 ☐
@@ -66,7 +66,7 @@ function ReportView({ report }: { report: ProjectReport }) {
 
       <div>
         <Eyebrow>Finishing plan</Eyebrow>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 font-[family-name:var(--font-display)] font-extrabold italic text-ink">
+        <ol className="mt-3 list-decimal space-y-2 pl-5 font-mono text-sm text-fg">
           {report.finishingPlan.map((step) => (
             <li key={step}>{step}</li>
           ))}
@@ -81,7 +81,7 @@ function ReportView({ report }: { report: ProjectReport }) {
       <p className="text-sm text-muted">
         {report.verdict} · {report.stage} · {report.percentBuilt}% built · looking for {report.lookingFor}
       </p>
-      <p className="text-ink">{report.purpose}</p>
+      <p className="font-mono text-sm text-fg">{report.purpose}</p>
     </section>
   );
 }
@@ -114,9 +114,12 @@ function ShipForm({
   }
 
   return (
-    <SkCard className="w-full max-w-full max-sm:border-2 max-sm:p-4 max-sm:shadow-[2px_3px_0_#b8b3ff]">
+    <SkCard className="w-full max-w-full" filename="ship.check" tag="Demo fork">
       <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
-        <label htmlFor="demo-url" className="font-[family-name:var(--font-display)] text-lg font-extrabold italic text-ink">
+        <p className="sk-display text-[clamp(1.6rem,6vw,2.2rem)]">
+          Ship it. <span className="text-accent">Or miss.</span>
+        </p>
+        <label htmlFor="demo-url" className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
           Demo URL
         </label>
         <p className="text-sm text-muted">A new push since you staked, and this URL has to answer.</p>
@@ -133,7 +136,7 @@ function ShipForm({
         <sakuga-button ref={buttonRef} type="submit" disabled={busy || demoUrl.trim().length === 0} className="stake-host">
           {busy ? "Checking…" : "Ship it"}
         </sakuga-button>
-        {error ? <p className="font-semibold italic text-pink">{error}</p> : null}
+        {error ? <p className="font-mono text-sm text-accent">{error}</p> : null}
       </form>
     </SkCard>
   );
@@ -151,11 +154,13 @@ function Celebration({
   retrying: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-full font-[family-name:var(--font-display)] text-[clamp(1.75rem,8vw,2.25rem)] font-extrabold italic leading-tight text-accent">
-        Shipped. €5 refunded via Mollie (test mode)
+    <SkCard filename="mollie / test receipt" tag="Settled">
+      <div className="flex flex-col gap-4">
+      <p className="sk-display max-w-full text-[clamp(1.8rem,8vw,2.6rem)]">
+        You <span className="text-accent">shipped.</span>
       </p>
-      {refundWarning ? <p className="font-semibold italic text-pink">{refundWarning}</p> : null}
+      <p className="font-mono text-sm text-muted">€5.00 refunded via Mollie (test mode)</p>
+      {refundWarning ? <p className="font-mono text-sm text-accent">{refundWarning}</p> : null}
       {stake.status === "shipped" ? (
         <sakuga-button type="button" disabled={retrying} onClick={onRetry} className="stake-host">
           {retrying ? "Retrying…" : "Retry refund"}
@@ -169,7 +174,8 @@ function Celebration({
       <Link href="/me" className="sk-link">
         Back to your projects
       </Link>
-    </div>
+      </div>
+    </SkCard>
   );
 }
 
@@ -197,17 +203,15 @@ function StakeView({
   switch (stake.status) {
     case "pending":
       return (
-        <p className="flex items-start gap-3 break-words font-[family-name:var(--font-display)] text-[clamp(1.25rem,5vw,1.5rem)] font-extrabold italic text-ink">
-          <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-pink" aria-hidden />
+        <p className="flex items-start gap-3 break-words font-mono text-base text-fg">
+          <span className="mt-1 inline-block h-2.5 w-2.5 shrink-0 animate-pulse bg-accent" aria-hidden />
           Waiting for Mollie to confirm your payment…
         </p>
       );
     case "failed":
       return (
         <div className="flex flex-col gap-4">
-          <p className="max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(1.6rem,7vw,1.875rem)] font-extrabold italic text-ink">
-            This payment didn’t go through.
-          </p>
+          <p className="sk-display max-w-full break-words text-[clamp(1.6rem,7vw,2rem)]">Payment failed.</p>
           <Link href="/me" className="sk-link text-lg">
             Back to your projects
           </Link>
@@ -217,19 +221,17 @@ function StakeView({
       return (
         <div className="flex flex-col gap-10">
           <div ref={countdownRef}>
-            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold uppercase tracking-widest text-pink">
-              Reviving
-            </p>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">Reviving</p>
             <BigCountdown deadlineAt={stake.deadlineAt} />
             <p className="mt-3 text-muted">Ship before the deadline and the €5 comes back.</p>
           </div>
-          <div ref={reportRef} className="flex w-full min-w-0 flex-col gap-6">
-            {writing ? (
-              <p className="font-[family-name:var(--font-display)] text-[clamp(1.15rem,4.5vw,1.35rem)] font-extrabold italic text-accent">
-                The Reviewer (gpt-5.5) is writing your finishing plan…
-              </p>
-            ) : null}
-            {report ? <ReportView report={report} /> : <p className="text-muted">The Reviewer report isn’t on this project yet.</p>}
+          <div ref={reportRef} className="min-w-0 w-full">
+            <SkCard filename="reviewer / full report" tag="Mollie test">
+              {writing ? (
+                <p className="mb-4 font-mono text-sm text-accent">The Reviewer (gpt-5.5) is writing your finishing plan…</p>
+              ) : null}
+              {report ? <ReportView report={report} /> : <p className="font-mono text-sm text-muted">The Reviewer report isn’t on this project yet.</p>}
+            </SkCard>
           </div>
           <ShipForm stakeId={stake.id} onShipped={onShipped} />
         </div>
@@ -242,8 +244,8 @@ function StakeView({
     case "missed":
       return (
         <div className="flex flex-col gap-4">
-          <p className="max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(1.75rem,8vw,2.25rem)] font-extrabold italic text-ink">
-            Missed. €5 went to the pot.
+          <p className="sk-display max-w-full break-words text-[clamp(1.8rem,8vw,2.6rem)]">
+            The pot <span className="text-accent">grows.</span>
           </p>
           <Link href="/me" className="sk-link text-lg">
             Back to your projects
@@ -287,6 +289,15 @@ export default function StakePage() {
   const prevDeep = useRef<boolean | null>(null);
   const gogoPlayed = useRef(false);
   const [writing, setWriting] = useState(false);
+
+  useEffect(() => {
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      if (applyPitchPalette() || tries > 24) window.clearInterval(id);
+    }, 150);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -432,7 +443,7 @@ export default function StakePage() {
   const title = detail?.project.title ?? "Stake";
 
   return (
-    <main className="stake-mobile mx-auto flex min-h-screen w-full max-w-2xl min-w-0 flex-col gap-8 overflow-x-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] text-ink sm:px-6">
+    <main className="stake-mobile mx-auto flex min-h-screen w-full max-w-2xl min-w-0 flex-col gap-8 overflow-x-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] font-mono text-fg sm:px-6">
       <style>{`
         .stake-mobile sakuga-button { max-width: 100%; }
         @media (max-width: 639px) {
@@ -449,15 +460,29 @@ export default function StakePage() {
       `}</style>
       <SakugaScripts names={["button"]} />
       <header className="min-w-0">
-        <p className="font-[family-name:var(--font-display)] text-sm font-extrabold uppercase tracking-widest text-accent">
-          Stake to revive
-        </p>
-        <h1 className="mt-2 max-w-full break-words font-[family-name:var(--font-display)] text-[clamp(2rem,8vw,3rem)] font-extrabold italic leading-none text-ink">
-          {title}
+        <p className="sk-kicker">Stake to revive</p>
+        <h1 className="sk-display max-w-full break-words text-[clamp(2rem,8vw,3.25rem)]">
+          {detail?.stake.status === "active" ? (
+            <>
+              Back from the <span className="text-accent">dead.</span>
+            </>
+          ) : detail?.stake.status === "shipped" || detail?.stake.status === "refunded" ? (
+            <>
+              You <span className="text-accent">shipped.</span>
+            </>
+          ) : detail?.stake.status === "missed" ? (
+            <>
+              The pot <span className="text-accent">grows.</span>
+            </>
+          ) : (
+            <>
+              Put <span className="text-accent">€5</span> on yourself.
+            </>
+          )}
         </h1>
         {detail ? (
-          <p className="mt-3 text-muted">
-            €{(detail.stake.amountCents / 100).toFixed(0)} · {detail.stake.deadlineDays} days
+          <p className="mt-3 font-mono text-sm text-muted">
+            {title} · €{(detail.stake.amountCents / 100).toFixed(0)}.00 · {detail.stake.deadlineDays} days
           </p>
         ) : null}
       </header>
@@ -466,7 +491,7 @@ export default function StakePage() {
       {id && !detail && !loadError ? <p className="text-muted">Loading stake…</p> : null}
       {loadError && !detail ? (
         <div className="flex flex-col gap-3">
-          <p className="font-semibold italic text-pink">{loadError}</p>
+          <p className="font-mono text-sm text-accent">{loadError}</p>
           <Link href="/me" className="sk-link">
             Back to your projects
           </Link>

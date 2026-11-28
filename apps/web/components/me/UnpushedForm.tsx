@@ -27,35 +27,41 @@ export function UnpushedForm({ onSubmit }: UnpushedFormProps) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="sk-card border-dashed bg-panel/80 p-5 shadow-[var(--shadow-sk-sm)]"
-    >
-      <p className="sk-display text-lg">Add an unpushed project</p>
-      <p className="mt-1 text-xs font-medium italic text-muted">No repo required — just title and one sentence.</p>
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Project title"
-        maxLength={80}
-        required
-        className="sk-input mt-4"
-      />
-      <input
-        type="text"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        placeholder="One sentence about what it does"
-        maxLength={280}
-        required
-        className="sk-input mt-2"
-      />
-      {error ? <p className="mt-2 text-sm font-medium text-reviving">{error}</p> : null}
-      <div className="mt-4">
-        <sakuga-button type="submit" disabled={busy || !title.trim() || !description.trim()}>
-          {busy ? "Adding…" : "Add project"}
-        </sakuga-button>
+    <form onSubmit={handleSubmit} className="sk-terminal w-full max-w-full">
+      <div className="panel-head">
+        <span className="panel-head-title">
+          <span className="panel-head-dot" aria-hidden />
+          unpushed.txt
+        </span>
+        <span className="panel-head-tag">OPTIONAL</span>
+      </div>
+      <div className="panel-inner">
+        <p className="sk-display text-base">Add an unpushed project</p>
+        <p className="mt-1 text-xs text-muted">No repo required — just title and one sentence.</p>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Project title"
+          maxLength={80}
+          required
+          className="sk-input mt-4"
+        />
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="One sentence about what it does"
+          maxLength={280}
+          required
+          className="sk-input mt-2"
+        />
+        {error ? <p className="sk-error mt-2">{error}</p> : null}
+        <div className="mt-4">
+          <sakuga-button type="submit" disabled={busy || !title.trim() || !description.trim()}>
+            {busy ? "Adding…" : "Add project"}
+          </sakuga-button>
+        </div>
       </div>
     </form>
   );

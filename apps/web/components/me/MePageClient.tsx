@@ -12,7 +12,8 @@ import { UnpushedForm } from "@/components/me/UnpushedForm";
 import { MOCK_ME } from "@/components/me/mock";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { SakugaToastHost, type SakugaToastHostHandle } from "@/components/sakuga/SakugaToastHost";
-import { fxSfxAt } from "@/components/sakuga/fx";
+import { Kicker } from "@/components/ui/Kicker";
+import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 
 function shouldPoll(data: MeResponse): boolean {
   const scanRunning = data.scan?.status === "queued" || data.scan?.status === "running";
@@ -41,8 +42,11 @@ export function MePageClient() {
   const searchParams = useSearchParams();
   const mockMode = searchParams.get("mock") === "1";
   const verifyFailed = searchParams.get("verify") === "failed";
+  const stakeTarget = searchParams.get("stake");
+  const donLanding = searchParams.get("don") === "1";
 
   const [data, setData] = useState<MeResponse | null>(mockMode ? MOCK_ME : null);
+  const [stakeHighlight, setStakeHighlight] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [twinQuery, setTwinQuery] = useState("");
   const [toggleBusyId, setToggleBusyId] = useState<string | null>(null);
@@ -50,6 +54,7 @@ export function MePageClient() {
   const toastRef = useRef<SakugaToastHostHandle>(null);
   const twinSectionRef = useRef<HTMLElement>(null);
   const ponPlayed = useRef(false);
+  const donPlayed = useRef(false);
 
   const showToast = useCallback((message: string) => {
     toastRef.current?.show(message);
@@ -82,6 +87,30 @@ export function MePageClient() {
     const id = window.setInterval(() => void refresh(), 5000);
     return () => window.clearInterval(id);
   }, [mockMode, data, refresh]);
+
+  useEffect(() => {
+    if (!stakeTarget || !data) return;
+    const el = document.getElementById(`project-${stakeTarget}`);
+    if (!el) return;
+    const scrollTimer = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setStakeHighlight(stakeTarget);
+      window.setTimeout(() => setStakeHighlight(null), 2000);
+    }, 120);
+    return () => window.clearTimeout(scrollTimer);
+  }, [stakeTarget, data]);
+
+  useEffect(() => {
+    if (!donLanding || donPlayed.current) return;
+    donPlayed.current = true;
+    const main = document.querySelector("main");
+    if (!main) return;
+    const t = window.setTimeout(() => {
+      fxSfxAt(main as HTMLElement, "don");
+      fxBurstAt(main as HTMLElement, { r: 48 });
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [donLanding]);
 
   useEffect(() => {
     if (!data?.twins.length || ponPlayed.current || !twinSectionRef.current) return;
@@ -124,7 +153,7 @@ export function MePageClient() {
       );
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === "CONFLICT") {
-        showToast("Max 3 on the graph — unpick one first");
+        showToast("Seven max on the graph — unpick one first");
       } else {
         showToast(err instanceof Error ? err.message : "Update failed");
       }
@@ -179,7 +208,7 @@ export function MePageClient() {
 
   if (!data && !loadError) {
     return (
-      <main className="mx-auto min-h-screen max-w-4xl px-6 py-16">
+      <main className="sk-page mx-auto min-h-screen w-full max-w-4xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <p className="text-muted">Loading your halfbuilt profile…</p>
       </main>
     );
@@ -187,7 +216,7 @@ export function MePageClient() {
 
   if (!data) {
     return (
-      <main className="mx-auto min-h-screen max-w-4xl px-6 py-16">
+      <main className="sk-page mx-auto min-h-screen w-full max-w-4xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <p className="text-reviving">{loadError}</p>
       </main>
     );
@@ -195,39 +224,40 @@ export function MePageClient() {
 
   return (
     <>
-      <SakugaScripts names={["toggle", "toast", "button"]} />
+      <SakugaScripts names={["toggle", "toast", "button"]} paletteBoot />
       <SakugaToastHost ref={toastRef} />
 
-      <main className="mx-auto min-h-screen max-w-4xl px-6 py-10">
+      <main className="sk-page mx-auto min-h-screen w-full max-w-4xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
         {verifyFailed ? (
-          <div className="sk-card mb-6 border-pink bg-pink/10 px-4 py-3 text-sm font-medium text-fg">
-            GitHub verification failed, try again.
-          </div>
+          <div className="sk-error mb-6">GitHub verification failed, try again.</div>
         ) : null}
 
-        <header className="flex flex-wrap items-center gap-4 border-b-[3px] border-ink pb-8">
+        <header className="flex flex-wrap items-center gap-3 border-b-[length:var(--sk-bw)] border-ink pb-6 sm:gap-4 sm:pb-8">
           <Avatar src={data.user.avatarUrl} login={data.user.login} size="lg" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="sk-display text-3xl">@{data.user.login}</h1>
+              <h1 className="sk-display text-[clamp(1.5rem,6vw,1.875rem)] break-all">@{data.user.login}</h1>
               {data.user.verified ? (
                 <Pill variant="mvp" className="normal-case">
                   verified
                 </Pill>
               ) : null}
             </div>
-            {data.user.name ? <p className="font-medium italic text-muted">{data.user.name}</p> : null}
+            {data.user.name ? <p className="font-medium text-muted">{data.user.name}</p> : null}
           </div>
-          <sakuga-button type="button" variant="secondary" onClick={() => void handleLogout()}>
-            Log out
-          </sakuga-button>
+          <div className="w-full sm:ml-auto sm:w-auto">
+            <sakuga-button type="button" variant="secondary" onClick={() => void handleLogout()}>
+              Log out
+            </sakuga-button>
+          </div>
         </header>
 
         <section ref={twinSectionRef} className="mt-12">
-          <h2 className="sk-display text-4xl">Your twins</h2>
-          <p className="mt-2 font-medium italic text-muted">
-            Ranked matches — someone else stopped at the same cliff.
-          </p>
+          <Kicker>/// MEET YOUR TWINS</Kicker>
+          <h2 className="sk-display text-[clamp(1.75rem,6vw,2.5rem)]">
+            Meet your <span className="sk-lime">twins.</span>
+          </h2>
+          <p className="mt-2 text-sm text-muted">Ranked matches — someone else stopped at the same cliff.</p>
           <input
             type="search"
             value={twinQuery}
@@ -242,15 +272,20 @@ export function MePageClient() {
                 No twins yet — you&apos;re early. Bring a friend: halfbuilt.solomon.wtf
               </div>
             ) : (
-              filteredTwins.map((twin, i) => <TwinRow key={twin.edgeId} twin={twin} index={i} />)
+              filteredTwins.map((twin, i) => (
+                <TwinRow key={twin.edgeId} twin={twin} index={i} mockMode={mockMode} />
+              ))
             )}
           </div>
         </section>
 
         <section className="mt-14">
-          <h2 className="sk-display text-4xl">Your projects</h2>
-          <p className="mt-2 font-medium italic text-muted">
-            Pick up to three for the graph. Stake to unlock the full Reviewer report.
+          <Kicker>/// YOUR PROJECTS</Kicker>
+          <h2 className="sk-display text-[clamp(1.75rem,6vw,2.5rem)]">
+            Your <span className="sk-lime">halfbuilts.</span>
+          </h2>
+          <p className="mt-2 text-sm text-muted">
+            Up to seven on the graph. Stake to unlock the full Reviewer report.
           </p>
           <div className="mt-6 flex flex-col gap-5">
             {reviewed.map((p) => (
@@ -258,6 +293,7 @@ export function MePageClient() {
                 key={p.id}
                 project={p}
                 toggleBusy={toggleBusyId === p.id}
+                highlighted={stakeHighlight === p.id}
                 onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
                 onConfessionBlur={(id, text) => void handleConfession(id, text)}
               />
@@ -269,7 +305,7 @@ export function MePageClient() {
               <button
                 type="button"
                 onClick={() => setSkippedOpen((o) => !o)}
-                className="text-sm font-bold italic text-muted hover:text-fg"
+                className="text-sm font-bold text-muted hover:text-accent"
               >
                 {skippedOpen ? "Hide" : "Show"} skipped ({skipped.length})
               </button>

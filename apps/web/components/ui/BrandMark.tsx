@@ -8,15 +8,22 @@ export function BrandMark() {
 
   if (hasLogo) {
     return (
-      <div className="flex items-center gap-3">
-        <Image src="/logo.png" alt="Halfbuilt" width={48} height={48} className="h-12 w-12 object-contain" unoptimized />
+      <div className="sk-mark">
+        <Image
+          src="/logo.png"
+          alt="Halfbuilt"
+          width={56}
+          height={56}
+          className="mb-3 h-14 w-14 object-contain"
+          unoptimized
+        />
+        Halfbuilt
       </div>
     );
   }
 
   return (
     <div className="sk-mark" aria-label="Halfbuilt">
-      <span className="sk-mark-glyph" aria-hidden />
       halfbuilt
     </div>
   );
