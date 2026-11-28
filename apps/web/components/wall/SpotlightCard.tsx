@@ -97,6 +97,9 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
   }
 
   const { item } = spotlight;
+  if (item.meetup && item.kind === "meetup_requested") {
+    return <MeetRequestCard item={item} />;
+  }
   if (item.meetup && (item.kind === "meetup_accepted" || item.kind === "building_together")) {
     return <MeetCard item={item} />;
   }
@@ -127,6 +130,34 @@ function EmptyRoomCard() {
         The wall is empty. Be the first: type your GitHub username at{" "}
         <span className="text-accent">halfbuilt.solomon.wtf</span>
       </p>
+    </TermWindow>
+  );
+}
+
+function MeetRequestCard({ item }: { item: SpotlightItem }) {
+  const meetup = item.meetup;
+  if (!meetup) return null;
+  const mine = item.project?.title ?? "untitled";
+  return (
+    <TermWindow file="meet.request" tag="REQUESTED" className="wall-slam w-full" bodyClassName="p-8 md:p-10">
+      <Kicker>{KICKER.meetup_requested}</Kicker>
+      <div className="mt-6 flex items-center justify-center gap-5">
+        <WallAvatar src={item.user.avatarUrl} login={item.user.login} />
+        <span className="flex items-center gap-2 text-fg" aria-hidden>
+          <span className="h-0 w-8 border-t-4 border-dashed border-fg md:w-12" />
+          <span className={`${DISPLAY} text-5xl md:text-6xl`}>↔</span>
+          <span className="h-0 w-8 border-t-4 border-dashed border-fg md:w-12" />
+        </span>
+        <WallAvatar src={meetup.partner.avatarUrl} login={meetup.partner.login} />
+      </div>
+      <p className="mt-6 text-center font-mono text-4xl leading-[1.3] text-fg md:text-5xl">
+        @{item.user.login} is looking for <span className="text-accent">@{meetup.partner.login}</span> — meet at the
+        wall.
+      </p>
+      <p className="mt-4 text-center font-mono text-2xl text-fg">
+        {mine} · {meetup.partnerProject.title}
+      </p>
+      <p className="mt-6 text-center font-mono text-[2.5rem] leading-[1.3] text-fg">{meetup.prompt}</p>
     </TermWindow>
   );
 }
