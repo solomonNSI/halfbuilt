@@ -41,6 +41,7 @@ export const EventKind = z.enum([
   "shipped",
   "refunded",
   "missed",
+  "meetup_requested",
   "meetup_accepted",
   "building_together",
 ]);

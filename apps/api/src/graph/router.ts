@@ -348,6 +348,7 @@ function resolveProjectId(
     case "shipped":
     case "refunded":
     case "missed":
+    case "meetup_requested":
     case "meetup_accepted":
     case "building_together":
       return null;

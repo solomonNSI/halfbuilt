@@ -15,6 +15,7 @@ function graphNodeId(item: SpotlightItem): string {
 
 function partnerNodeId(item: SpotlightItem): string | null {
   switch (item.kind) {
+    case "meetup_requested":
     case "meetup_accepted":
     case "building_together":
       return item.meetup ? `p:${item.meetup.partnerProject.id}` : null;

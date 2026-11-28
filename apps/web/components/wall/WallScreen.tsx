@@ -37,6 +37,7 @@ function enterWord(view: SpotlightView): "don" | "pon" | "kachi" | null {
       return "don";
     case "join":
     case "scan_done":
+    case "meetup_requested":
     case "meetup_accepted":
       return "pon";
     case "missed":
