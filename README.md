@@ -55,6 +55,7 @@ Optional: `HALFBUILT_LLM_STUB=1` for offline Reviewer/embeddings. Seed: `pnpm se
 
 ## Docs
 
+- [User stories](./docs/USER_STORIES.md) · [Testing](./docs/TESTING.md)
 - [ADRs](./docs/adr/README.md) · [GitHub setup](./docs/GITHUB_SETUP.md) · [Mollie](./docs/MOLLIE_SETUP.md) · [OpenAI](./docs/OPENAI_SETUP.md)
 
 Prod: `https://halfbuilt.solomon.wtf` (UI + proxied API) · `https://halfbuiltapi.solomon.wtf` (webhooks).
