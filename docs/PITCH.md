@@ -9,7 +9,7 @@ Format: ~3 minutes on the interactive pitch (`/pitch`, fullscreen with **F**, **
 - Tab 1: `https://halfbuilt.solomon.wtf/pitch` — fullscreen, sound off unless the room is quiet.
 - Tab 2: `/me`, logged in as `@solomonNSI`, scan done, twins visible.
 - Tab 3: the stake page of your **active** stake (the reviving node), plus the shipped `aura-model` receipt.
-- Second screen / projector B: `/wall`.
+- Second screen / projector B: `/graph`. Plans, if you want the Mollie upgrade, is `/plans`.
 - Phone hotspot ready. Backup screen recording (45 s) on the desktop.
 - Don't start anything that waits on Wi-Fi for more than one click.
 
@@ -24,13 +24,13 @@ Format: ~3 minutes on the interactive pitch (`/pitch`, fullscreen with **F**, **
 | 05 Live scan | Scan, then Keep these | "No signup. A GitHub username. We read public READMEs and repo facts — last push, commits, stars — and the Reviewer grades what's worth finishing. Six of your most halfbuilt repos go on the graph. Six, or seven." |
 | 06 Confession → twins | Find my twins | "One honest line: why did it die? Then your twins — different builders, suspiciously similar unfinished business." |
 | **Live cut 1** | Tab 2 (`/me`) | "This is the real thing, from this room: my twins, the labels the Reviewer wrote, and *Revive your half*." (5–10 s, don't scroll) |
-| 07 Stake to revive | Connect GitHub → Stake | "Then you put €5 on yourself. GitHub proves the node is you. Mollie takes the stake — test mode today. The stake unlocks the full finishing report, and your countdown goes up on the wall." |
+| 07 Stake to revive | Connect GitHub → Stake | "Then you put €5 on yourself. GitHub proves the node is you. Mollie takes the stake — test mode today. The stake unlocks the full finishing report, and your countdown starts." |
 | 08 Ship or miss | Simulate push → Submit | "Ship by the deadline — a fresh push plus a demo URL — and Mollie refunds you automatically. Miss it, and **a twin who ships takes your €5**." |
 | **Live cut 2** | Tab 3 (receipt) | "Real one: `aura-model`. Last push May 2023. I staked €5 at 13:43, pushed at 13:46, shipped at 13:48 — Mollie refunded me. That's the whole loop, live." |
-| 09 The wall | Space (or point at projector B) | "The wall is the room's view: every join, stake and ship gets the spotlight. Real builders only — five of my own repos are seeded and labelled, everything else came from this room today." |
+| 09 The graph | Point at projector B (`/graph`) | "The graph is the room: faces, and the projects that stalled. Pro is a second Mollie checkout — a deeper model, more repos, more people you can message." |
 | 10 Close | — | "Halfbuilt plus halfbuilt equals built. halfbuilt.solomon.wtf — type your username, twenty seconds." |
 
-Optional line if you have 15 seconds: "When you find your twin, you get a short chat and one prompt — what already works, where you stopped, one thing to try together. The wall is the public board. You can already find each other in the building."
+Optional line if you have 15 seconds: "When you find your twin, you get a short chat and one prompt — what already works, where you stopped, one thing to try together. You can already find each other in the building."
 
 ## 60-second cut
 

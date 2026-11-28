@@ -102,10 +102,10 @@ function sideBrief(side: MeetupSide, role: "A" | "B"): string {
   ].join("\n");
 }
 
-async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
+async function requestMeetup(a: MeetupSide, b: MeetupSide, model?: string): Promise<string> {
   const completion = await getClient().chat.completions.create(
     {
-      model: reviewModel(),
+      model: model?.trim() || reviewModel(),
       messages: [
         { role: "system", content: MEETUP_SYSTEM },
         {
@@ -144,10 +144,10 @@ async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
 }
 
 /** One concrete sentence: what each half already has, where one stopped, and one thing to try together. */
-export async function meetupPrompt(a: MeetupSide, b: MeetupSide): Promise<MeetupPromptResult> {
+export async function meetupPrompt(a: MeetupSide, b: MeetupSide, model?: string): Promise<MeetupPromptResult> {
   if (isStubMode() || isBreakerOpen()) return { prompt: meetupFallback(a, b), source: "stub" };
   try {
-    return { prompt: await callOpenAi(() => requestMeetup(a, b)), source: "openai" };
+    return { prompt: await callOpenAi(() => requestMeetup(a, b, model)), source: "openai" };
   } catch {
     return { prompt: meetupFallback(a, b), source: "stub" };
   }

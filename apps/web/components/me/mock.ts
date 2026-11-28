@@ -24,6 +24,7 @@ export const MOCK_ME: MeResponse = {
     isSeed: false,
     verified: true,
     inRoom: true,
+    plan: "free",
   },
   scan: {
     jobId: "00000000-0000-4000-8000-000000009999",
@@ -202,6 +203,7 @@ export const MOCK_ME: MeResponse = {
         isSeed: true,
         verified: true,
         inRoom: true,
+        plan: "free",
       },
     },
     {
@@ -277,6 +279,7 @@ export const MOCK_ME: MeResponse = {
         isSeed: false,
         verified: false,
         inRoom: false,
+        plan: "free",
       },
     },
   ],
@@ -367,6 +370,7 @@ export const MOCK_MEETUPS: Meetup[] = [
       isSeed: false,
       verified: true,
       inRoom: true,
+      plan: "pro",
     },
     fromProject: mockTwin2.mine,
     toProject: {

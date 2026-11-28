@@ -42,6 +42,8 @@ export const eventKindEnum = pgEnum("event_kind", [
   "building_together",
 ]);
 export const meetupStatusEnum = pgEnum("meetup_status", ["requested", "accepted", "declined", "met", "building"]);
+export const userPlanEnum = pgEnum("user_plan", ["free", "pro"]);
+export const planCheckoutStatusEnum = pgEnum("plan_checkout_status", ["pending", "paid", "failed"]);
 
 export const users = pgTable(
   "users",
@@ -58,6 +60,7 @@ export const users = pgTable(
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     /** Set when the person joins themselves (POST /api/join or OAuth); null for seeded/imported users. */
     joinedAt: timestamp("joined_at", { withTimezone: true }),
+    plan: userPlanEnum("plan").notNull().default("free"),
     createdAt: createdAt(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -228,6 +231,24 @@ export const payments = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("payments_stake_idx").on(t.stakeId)],
+);
+
+/** A Mollie checkout that upgrades a user to Pro. The stake table stays the €5 bet. */
+export const planCheckouts = pgTable(
+  "plan_checkouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    plan: userPlanEnum("plan").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: planCheckoutStatusEnum("status").notNull().default("pending"),
+    molliePaymentId: text("mollie_payment_id").unique(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("plan_checkouts_user_idx").on(t.userId, t.createdAt)],
 );
 
 /** A short chat between two builders about a twin pair of projects. */

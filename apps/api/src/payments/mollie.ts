@@ -1,6 +1,6 @@
 import createMollieClient, { type MollieClient } from "@mollie/api-client";
-import { and, db, eq, payments, stakes, type Stake } from "@halfbuilt/db";
-import { STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
+import { and, db, eq, payments, planCheckouts, stakes, users, type Stake } from "@halfbuilt/db";
+import { PRO_PRICE_CENTS, STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
 import { env } from "../env";
 import { recordEvent } from "../lib/events";
 import { HttpError } from "../lib/http";
@@ -81,6 +81,13 @@ function metadataStakeId(metadata: unknown): string | null {
   if (typeof metadata !== "object" || metadata === null || !("stakeId" in metadata)) return null;
   const stakeId = (metadata as { stakeId?: unknown }).stakeId;
   return typeof stakeId === "string" ? stakeId : null;
+}
+
+function metadataPlanCheckoutId(metadata: unknown): string | null {
+  if (typeof metadata !== "object" || metadata === null) return null;
+  const record = metadata as { kind?: unknown; planCheckoutId?: unknown };
+  if (record.kind !== "plan" || typeof record.planCheckoutId !== "string") return null;
+  return record.planCheckoutId;
 }
 
 type PaymentSnapshot = {
@@ -208,6 +215,49 @@ export async function createStakePayment(input: {
   };
 }
 
+/** €9 test checkout that upgrades the user to Pro. Mollie failures become 502. */
+export async function createPlanPayment(input: { checkoutId: string; userId: string }): Promise<CreatedStakePayment> {
+  let mollie: MollieClient;
+  try {
+    mollie = getMollie();
+  } catch (err) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+  }
+
+  const webhookUrl = publicWebhookUrl();
+  let payment: PaymentSnapshot;
+  try {
+    payment = await mollie.payments.create({
+      amount: { currency: "EUR", value: eurosFromCents(PRO_PRICE_CENTS) },
+      description: "Halfbuilt Pro",
+      redirectUrl: `${env.WEB_ORIGIN}/plans?checkout=${input.checkoutId}`,
+      metadata: {
+        kind: "plan",
+        planCheckoutId: input.checkoutId,
+        userId: input.userId,
+        plan: "pro",
+      },
+      ...(webhookUrl ? { webhookUrl } : {}),
+    });
+  } catch (err) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+  }
+
+  const checkoutUrl = checkoutUrlOf(payment);
+  if (!checkoutUrl || !checkoutUrl.startsWith("http")) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", "Mollie did not return a checkout URL");
+  }
+
+  console.log(`mollie plan payment ${payment.id} created`);
+  return {
+    id: payment.id,
+    status: payment.status,
+    checkoutUrl,
+    amountCents: centsFromMollieValue(payment.amount.value),
+    raw: paymentRaw(payment),
+  };
+}
+
 async function findStakeForPayment(molliePaymentId: string, metadata: unknown): Promise<Stake | null> {
   const byPayment = await db.select().from(stakes).where(eq(stakes.molliePaymentId, molliePaymentId)).limit(1);
   if (byPayment[0]) return byPayment[0];
@@ -235,6 +285,55 @@ export function paymentIsReusable(status: string): boolean {
   return REUSABLE_PAYMENT_STATUSES.has(status);
 }
 
+async function applyPlanPayment(payment: PaymentSnapshot): Promise<void> {
+  const checkoutId = metadataPlanCheckoutId(payment.metadata);
+  if (!checkoutId) return;
+  const rows = await db.select().from(planCheckouts).where(eq(planCheckouts.id, checkoutId)).limit(1);
+  const checkout = rows[0];
+  if (!checkout) {
+    console.error(`mollie plan payment ${payment.id} has no local checkout`);
+    return;
+  }
+
+  const amountCents = centsFromMollieValue(payment.amount.value);
+  await db
+    .insert(payments)
+    .values({
+      molliePaymentId: payment.id,
+      userId: checkout.userId,
+      amountCents,
+      status: payment.status,
+      raw: paymentRaw(payment),
+    })
+    .onConflictDoUpdate({
+      target: payments.molliePaymentId,
+      set: {
+        userId: checkout.userId,
+        amountCents,
+        status: payment.status,
+        raw: paymentRaw(payment),
+        updatedAt: new Date(),
+      },
+    });
+
+  if (payment.status === "paid") {
+    await db.update(users).set({ plan: "pro" }).where(eq(users.id, checkout.userId));
+    await db
+      .update(planCheckouts)
+      .set({ status: "paid", paidAt: checkout.paidAt ?? new Date(), molliePaymentId: payment.id })
+      .where(eq(planCheckouts.id, checkout.id));
+    console.log(`user ${checkout.userId} upgraded to pro`);
+    return;
+  }
+
+  if (FAILED_PAYMENT_STATUSES.has(payment.status)) {
+    await db
+      .update(planCheckouts)
+      .set({ status: "failed", molliePaymentId: payment.id })
+      .where(and(eq(planCheckouts.id, checkout.id), eq(planCheckouts.status, "pending")));
+  }
+}
+
 /**
  * Fetch a Mollie payment and apply it to the linked stake.
  * Idempotent: paid only promotes `pending` → `active`; failed/canceled/expired only fail a `pending` stake.
@@ -252,6 +351,11 @@ export async function applyPaymentStatus(molliePaymentId: string): Promise<void>
       return;
     }
     throw err;
+  }
+
+  if (metadataPlanCheckoutId(payment.metadata)) {
+    await applyPlanPayment(payment);
+    return;
   }
 
   const stake = await findStakeForPayment(payment.id, payment.metadata);

@@ -19,7 +19,7 @@ const LINKS = [
     match: (p: string) => p === "/me" || p.startsWith("/p/") || p.startsWith("/stake/"),
   },
   { href: "/graph", label: "Graph", external: false, match: (p: string) => p.startsWith("/graph") },
-  { href: "/wall", label: "Wall", external: true, match: () => false },
+  { href: "/plans", label: "Plans", external: false, match: (p: string) => p.startsWith("/plans") },
   { href: "/pitch", label: "Pitch", external: true, match: () => false },
 ] as const;
 

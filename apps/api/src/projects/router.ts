@@ -3,7 +3,7 @@ import { and, db, eq, inArray, not, projects, stakes, users, type Project, type 
 import {
   CreateUnpushedProjectRequest,
   CreateUnpushedProjectResponse,
-  MAX_SELECTED_PROJECTS,
+  PLAN_PERKS,
   PatchProjectRequest,
   PatchProjectResponse,
   ProjectDetailResponse,
@@ -89,8 +89,9 @@ projectsRouter.patch("/:id", requireUser, async (req, res) => {
   const user = currentUser(res);
   const { project } = await loadProject(id);
   if (project.userId !== user.id) throw forbidden("Only the owner can edit this project");
-  if (body.selected === true && !project.selected && (await selectedCount(user.id)) >= MAX_SELECTED_PROJECTS) {
-    throw conflict(`You can only select ${MAX_SELECTED_PROJECTS} projects`);
+  const slotCap = PLAN_PERKS[user.plan].graphSlots;
+  if (body.selected === true && !project.selected && (await selectedCount(user.id)) >= slotCap) {
+    throw conflict(`You can put ${slotCap} projects on the graph. Pro raises that.`);
   }
   await db
     .update(projects)
@@ -116,7 +117,7 @@ projectsRouter.patch("/:id", requireUser, async (req, res) => {
 projectsRouter.post("/", requireUser, async (req, res) => {
   const body = parse(CreateUnpushedProjectRequest, req.body);
   const user = currentUser(res);
-  const selected = (await selectedCount(user.id)) < MAX_SELECTED_PROJECTS;
+  const selected = (await selectedCount(user.id)) < PLAN_PERKS[user.plan].graphSlots;
   const inserted = await db
     .insert(projects)
     .values({

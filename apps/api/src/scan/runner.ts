@@ -11,7 +11,7 @@ import {
   type Project,
   type ScanJob,
 } from "@halfbuilt/db";
-import type { ScanStatus } from "@halfbuilt/shared";
+import { PLAN_PERKS, type ScanStatus } from "@halfbuilt/shared";
 import { fetchRepoFacts, listOwnedRepos, type RepoSnapshot } from "../github/client";
 import { reviewAndLinkUser } from "../graph/pipeline";
 import { recordEvent } from "../lib/events";
@@ -233,7 +233,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     message: "Reading public READMEs…",
   });
 
-  const repos = await listOwnedRepos(user.githubLogin);
+  const repos = await listOwnedRepos(user.githubLogin, PLAN_PERKS[user.plan].repos);
   const total = repos.length;
   await updateJob(job.id, {
     total,

@@ -89,12 +89,7 @@ export function LandingForm() {
 
         {error ? <p className="sk-error">{error}</p> : null}
 
-        <p className="text-xs leading-relaxed text-muted">
-          Public repos, READMEs only. Nothing stored but a summary.{" "}
-          <Link href="/wall" className="sk-link text-xs">
-            Watch the wall →
-          </Link>
-        </p>
+        <p className="text-xs leading-relaxed text-muted">Public repos, READMEs only. Nothing stored but a summary.</p>
       </div>
     </>
   );

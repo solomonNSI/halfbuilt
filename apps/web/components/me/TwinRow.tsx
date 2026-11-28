@@ -92,6 +92,7 @@ export function TwinRow({
             isSeed: false,
             verified: true,
             inRoom: true,
+            plan: "free",
           },
           toUser: twin.theirOwner,
           fromProject: twin.mine,

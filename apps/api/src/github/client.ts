@@ -119,10 +119,10 @@ export async function getUser(login: string): Promise<GhUser> {
 }
 
 /** Owned, non-fork, non-private repos pushed in the last 3 years, most recently pushed first. */
-export async function listOwnedRepos(login: string): Promise<OwnedRepo[]> {
+export async function listOwnedRepos(login: string, limit = MAX_REPOS_PER_USER): Promise<OwnedRepo[]> {
   const kept: OwnedRepo[] = [];
   const cutoff = Date.now() - THREE_YEARS_MS;
-  for (let page = 1; page <= MAX_REPO_PAGES && kept.length < MAX_REPOS_PER_USER; page++) {
+  for (let page = 1; page <= MAX_REPO_PAGES && kept.length < limit; page++) {
     const params = new URLSearchParams({
       type: "owner",
       sort: "pushed",
@@ -166,7 +166,7 @@ export async function listOwnedRepos(login: string): Promise<OwnedRepo[]> {
         pushedAt: typeof repo.pushed_at === "string" ? repo.pushed_at : null,
         createdAt: typeof repo.created_at === "string" ? repo.created_at : null,
       });
-      if (kept.length >= MAX_REPOS_PER_USER) break;
+      if (kept.length >= limit) break;
     }
     if (reachedOld || body.length < 100) break;
   }

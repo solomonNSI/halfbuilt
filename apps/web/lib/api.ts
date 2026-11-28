@@ -2,6 +2,7 @@ import type { z } from "zod";
 import {
   ApiError,
   CreateStakeResponse,
+  CreatePlanCheckoutResponse,
   CreateUnpushedProjectResponse,
   GraphResponse,
   JoinResponse,
@@ -9,6 +10,7 @@ import {
   MeetupResponse,
   MeetupsResponse,
   PatchProjectResponse,
+  PlanCheckoutResponse,
   ProjectDetailResponse,
   RescanResponse,
   ScanStatusResponse,
@@ -16,6 +18,7 @@ import {
   StakeDetailResponse,
   WallResponse,
   type CreateMeetupRequest,
+  type CreatePlanCheckoutRequest,
   type CreateStakeRequest,
   type CreateUnpushedProjectRequest,
   type ProgressMeetupRequest,
@@ -66,6 +69,9 @@ export const api = {
   scanStatus: () => request(ScanStatusResponse, "/api/scan/status"),
   rescan: () => request(RescanResponse, "/api/scan", { method: "POST" }),
   me: () => request(MeResponse, "/api/me"),
+  createPlanCheckout: (body: CreatePlanCheckoutRequest) =>
+    request(CreatePlanCheckoutResponse, "/api/plans/checkout", { method: "POST", body: json(body) }),
+  planCheckout: (id: string) => request(PlanCheckoutResponse, `/api/plans/checkout/${id}`),
   graph: (focus?: string) => request(GraphResponse, `/api/graph${focus ? `?focus=${focus}` : ""}`),
   wall: (since?: string) => request(WallResponse, `/api/wall${since ? `?since=${encodeURIComponent(since)}` : ""}`),
   project: (id: string) => request(ProjectDetailResponse, `/api/projects/${id}`),

@@ -4,6 +4,7 @@ import {
   GraphLink,
   GraphNode,
   Meetup,
+  Plan,
   ProjectReport,
   ProjectSummary,
   ScanStatus,
@@ -239,6 +240,23 @@ export type RespondMeetupRequest = z.infer<typeof RespondMeetupRequest>;
 // ── POST /api/meetups/:id/progress ── (session, either side; accepted → met → building)
 export const ProgressMeetupRequest = z.object({ status: z.enum(["met", "building"]) });
 export type ProgressMeetupRequest = z.infer<typeof ProgressMeetupRequest>;
+
+// ── POST /api/plans/checkout ── (session) Mollie test checkout for Pro
+export const CreatePlanCheckoutRequest = z.object({ plan: z.literal("pro") });
+export type CreatePlanCheckoutRequest = z.infer<typeof CreatePlanCheckoutRequest>;
+export const CreatePlanCheckoutResponse = z.object({
+  checkoutId: z.string().uuid(),
+  checkoutUrl: z.string().url(),
+});
+export type CreatePlanCheckoutResponse = z.infer<typeof CreatePlanCheckoutResponse>;
+
+// ── GET /api/plans/checkout/:id ── (session) sync Mollie, then the user's plan
+export const PlanCheckoutResponse = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["pending", "paid", "failed"]),
+  plan: Plan,
+});
+export type PlanCheckoutResponse = z.infer<typeof PlanCheckoutResponse>;
 
 // ── POST /api/meetups/:id/messages ── (session, either builder, meetup still open)
 export const SendMeetupMessageRequest = z.object({

@@ -29,6 +29,7 @@ export function toUserPublic(u: User): UserPublic {
     isSeed: u.isSeed,
     verified: u.verifiedAt !== null,
     inRoom: u.joinedAt !== null,
+    plan: u.plan,
   };
 }
 

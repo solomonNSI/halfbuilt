@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PLANS } from "./constants";
 
 export const Stage = z.enum(["idea", "mvp", "stalled", "shipped"]);
 export type Stage = z.infer<typeof Stage>;
@@ -47,9 +48,12 @@ export const EventKind = z.enum([
 ]);
 export type EventKind = z.infer<typeof EventKind>;
 
+export const Plan = z.enum(PLANS);
+export type Plan = z.infer<typeof Plan>;
+
 export const MeetupStatus = z.enum([
   "requested", // waiting for the other builder
-  "accepted", // both on their way to the wall
+  "accepted",
   "declined",
   "met", // either side confirmed they talked
   "building", // they agreed to do something together
@@ -68,6 +72,7 @@ export const UserPublic = z.object({
   verified: z.boolean(),
   /** Joined Halfbuilt themselves (not seeded/imported), so they can accept a meetup. */
   inRoom: z.boolean(),
+  plan: Plan,
 });
 export type UserPublic = z.infer<typeof UserPublic>;
 
@@ -89,7 +94,7 @@ export const StakeSummary = z.object({
 });
 export type StakeSummary = z.infer<typeof StakeSummary>;
 
-/** Free view of a project: what everyone sees on the graph, wall and twins list. */
+/** Free view of a project: what everyone sees on the graph and the twins list. */
 export const ProjectSummary = z.object({
   id: Uuid,
   userId: Uuid,

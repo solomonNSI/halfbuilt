@@ -1,6 +1,7 @@
 "use client";
 
 import type { Meetup, MeResponse } from "@halfbuilt/shared";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiRequestError } from "@/lib/api";
@@ -521,6 +522,9 @@ export function MePageClient() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="sk-section-head">@{data.user.login}</h1>
+              <Link href="/plans" className="sk-link text-xs">
+                {data.user.plan === "pro" ? "Pro" : "Free"}
+              </Link>
               {data.user.verified ? (
                 <Pill variant="muted" className="gap-1">
                   <span className="text-accent" aria-hidden>
@@ -623,7 +627,9 @@ export function MePageClient() {
             <div>
               <Kicker>/// YOUR PROJECTS</Kicker>
               <h2 className="sk-section-head">Your halfbuilts</h2>
-              <p className="sk-prose-muted mt-2">Up to seven on the graph. Stake to unlock the full Reviewer report.</p>
+              <p className="sk-prose-muted mt-2">
+                Up to {data.user.plan === "pro" ? "twelve" : "six"} on the graph. Stake to unlock the full Reviewer report.
+              </p>
             </div>
             <button
               type="button"

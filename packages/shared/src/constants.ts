@@ -11,6 +11,21 @@ export const EMBEDDING_DIMENSIONS = 1536;
 export const TWIN_LABEL_MAX_WORDS = 6;
 export const SEED_GITHUB_LOGIN = "solomonNSI";
 export const SEED_REPO_COUNT = 5;
-/** A meetup chat stays short: a few lines, not an inbox. */
+/** A meetup chat stays short: a few lines, not an inbox. Free cap; Pro raises it. */
 export const MEETUP_MESSAGE_MAX_CHARS = 160;
 export const MEETUP_MESSAGE_LIMIT = 8;
+
+export const PLANS = ["free", "pro"] as const;
+type PlanId = (typeof PLANS)[number];
+
+/** €9 test checkout. Distinct from the €5 stake so Mollie shows a second product. */
+export const PRO_PRICE_CENTS = 900;
+
+export const PLAN_PERKS = {
+  free: { priceCents: 0, repos: 5, graphSlots: 6, contacts: 3, messages: 8, modelLabel: "Standard reviewer" },
+  pro: { priceCents: PRO_PRICE_CENTS, repos: 15, graphSlots: 12, contacts: 12, messages: 24, modelLabel: "Deep model" },
+} as const;
+
+export function chatMessageLimit(a: PlanId, b: PlanId): number {
+  return Math.max(PLAN_PERKS[a].messages, PLAN_PERKS[b].messages);
+}

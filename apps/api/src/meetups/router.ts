@@ -15,10 +15,11 @@ import {
   type Project,
   type User,
 } from "@halfbuilt/db";
-import { meetupPrompt, type MeetupSide } from "@halfbuilt/ai";
+import { meetupPrompt, reportModel, type MeetupSide } from "@halfbuilt/ai";
 import {
   CreateMeetupRequest,
-  MEETUP_MESSAGE_LIMIT,
+  PLAN_PERKS,
+  chatMessageLimit,
   MeetupResponse,
   MeetupsResponse,
   ProgressMeetupRequest,
@@ -63,7 +64,21 @@ meetupsRouter.post("/", requireUser, async (req, res) => {
     return;
   }
 
-  const prompt = await meetupPrompt(toSide(mine.project, mine.owner.githubLogin), toSide(theirs.project, theirs.owner.githubLogin));
+  const started = await db
+    .select({ id: meetups.id })
+    .from(meetups)
+    .where(and(eq(meetups.fromUserId, user.id), inArray(meetups.status, [...OPEN_STATUSES])));
+  const contactCap = PLAN_PERKS[user.plan].contacts;
+  if (started.length >= contactCap) {
+    throw conflict(`You can message ${contactCap} people on this plan. Pro raises that.`);
+  }
+
+  const openerModel = user.plan === "pro" ? reportModel() : undefined;
+  const prompt = await meetupPrompt(
+    toSide(mine.project, mine.owner.githubLogin),
+    toSide(theirs.project, theirs.owner.githubLogin),
+    openerModel,
+  );
   const inserted = await db
     .insert(meetups)
     .values({
@@ -128,12 +143,17 @@ meetupsRouter.post("/:id/messages", requireUser, async (req, res) => {
   }
   if (row.status === "declined") throw conflict("This meetup is closed");
 
+  const people = await db
+    .select({ plan: users.plan })
+    .from(users)
+    .where(inArray(users.id, [row.fromUserId, row.toUserId]));
+  const cap = chatMessageLimit(people[0]?.plan ?? "free", people[1]?.plan ?? "free");
   const prior = await db
     .select({ id: meetupMessages.id })
     .from(meetupMessages)
     .where(eq(meetupMessages.meetupId, id));
-  if (prior.length >= MEETUP_MESSAGE_LIMIT) {
-    throw conflict("This chat stays short — eight lines is the cap");
+  if (prior.length >= cap) {
+    throw conflict(cap > PLAN_PERKS.free.messages ? "This chat is full." : "This chat stays short — eight lines is the cap");
   }
 
   await db.insert(meetupMessages).values({ meetupId: id, userId: user.id, body: text });

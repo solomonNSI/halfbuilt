@@ -6,6 +6,7 @@ import { graphRouter } from "./graph/router";
 import { errorHandler } from "./lib/http";
 import { loadUser } from "./lib/session";
 import { meRouter } from "./me/router";
+import { plansRouter } from "./plans/router";
 import { meetupsRouter } from "./meetups/router";
 import { mollieWebhookRouter } from "./payments/router";
 import { projectsRouter } from "./projects/router";
@@ -31,6 +32,7 @@ export function createApp() {
   app.use("/auth", authRouter); // GET /auth/github, /auth/github/callback, POST /auth/logout
   app.use("/api", scanRouter); // POST /api/join, GET /api/scan/status, POST /api/scan
   app.use("/api/me", meRouter); // GET /api/me
+  app.use("/api/plans", plansRouter); // POST /api/plans/checkout, GET /api/plans/checkout/:id
   app.use("/api/projects", projectsRouter); // GET/PATCH /api/projects/:id, POST /api/projects
   app.use("/api", graphRouter); // GET /api/graph, GET /api/wall
   app.use("/api/stakes", stakesRouter); // POST /api/stakes, GET /api/stakes/:id, POST /api/stakes/:id/ship
