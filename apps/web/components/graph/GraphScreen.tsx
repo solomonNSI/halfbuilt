@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { GraphResponse } from "@halfbuilt/shared";
 import { api } from "@/lib/api";
 import { fixtureGraph } from "@/components/wall/fixtures";
+import "@/components/wall/wallShow.css";
 
 const HalfbuiltGraph = dynamic(
   () => import("@/components/graph/HalfbuiltGraph").then((m) => m.HalfbuiltGraph),
@@ -41,11 +42,16 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
   }, [useFixture]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-bg">
+    <main className="relative h-screen w-screen overflow-hidden bg-bg text-fg">
+      <div className="wall-grain pointer-events-none absolute inset-0 z-10" />
       {fixtureMode ? (
-        <span className="absolute left-4 top-4 z-10 rounded border border-accent/40 bg-panel px-3 py-1 text-xs font-medium uppercase tracking-wider text-accent">
-          fixture data
-        </span>
+        <div className="absolute left-6 top-6 z-20 border border-line bg-panel shadow-[6px_6px_0_#1b2016]">
+          <div className="flex items-center gap-3 px-4 py-2">
+            <span className="size-2.5 bg-accent" aria-hidden />
+            <span className="font-mono text-lg lowercase text-fg">graph.fixture</span>
+            <span className="font-mono text-sm uppercase tracking-[0.18em] text-muted">DEMO</span>
+          </div>
+        </div>
       ) : null}
       <HalfbuiltGraph
         data={graph}

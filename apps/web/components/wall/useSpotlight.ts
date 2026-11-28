@@ -27,6 +27,7 @@ export function useSpotlight(
 ) {
   const [spotlight, setSpotlight] = useState<SpotlightView | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
   const idleRevIdx = useRef(0);
   const idleRandomIdx = useRef(0);
 
@@ -42,6 +43,7 @@ export function useSpotlight(
 
     const show = (view: SpotlightView, nodeId: string | null) => {
       if (cancelled) return;
+      setTick((n) => n + 1);
       setSpotlight(view);
       setFocusNodeId(nodeId);
       window.clearTimeout(timer);
@@ -71,6 +73,7 @@ export function useSpotlight(
             oneLiner: row.project.oneLiner,
             twinLabels: twinLabelsForProject(graph, row.project.id),
             deadlineAt: row.stake.deadlineAt,
+            isSeed: row.user.isSeed || row.project.isSeed,
           },
           `p:${row.project.id}`,
         );
@@ -95,5 +98,5 @@ export function useSpotlight(
     };
   }, [graph, takeQueuedEvent, queueVersion, idleReviving, recentEvents]);
 
-  return { spotlight, focusNodeId };
+  return { spotlight, focusNodeId, tick };
 }

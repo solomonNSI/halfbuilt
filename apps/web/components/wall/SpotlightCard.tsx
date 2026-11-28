@@ -2,17 +2,24 @@
 
 import { useEffect, useState } from "react";
 import type { SpotlightItem, Stage } from "@halfbuilt/shared";
-import { Avatar } from "@/components/ui/Avatar";
-import { Countdown, formatTimeLeft } from "@/components/ui/Countdown";
-import { Pill } from "@/components/ui/Pill";
+import { formatTimeLeft } from "@/components/ui/Countdown";
+import { DISPLAY, Kicker, TermWindow } from "./TermWindow";
+import "./wallShow.css";
 
-const KIND_LABEL: Record<SpotlightItem["kind"], string> = {
-  join: "joined",
-  scan_done: "scan complete",
-  stake_active: "reviving",
-  shipped: "shipped",
-  refunded: "refunded",
-  missed: "deadline missed",
+const KICKER: Record<SpotlightItem["kind"], string> = {
+  join: "SPOTLIGHT / NEW BUILDER",
+  scan_done: "SPOTLIGHT / SCAN DONE",
+  stake_active: "SPOTLIGHT / REVIVING",
+  shipped: "SPOTLIGHT / SHIPPED",
+  refunded: "SPOTLIGHT / REFUNDED",
+  missed: "SPOTLIGHT / MISSED",
+};
+
+const STAGE_PILL: Record<Stage, string> = {
+  idea: "border-line text-muted",
+  mvp: "border-soft text-fg",
+  stalled: "border-track text-muted",
+  shipped: "border-accent bg-accent text-[#0b0d0b]",
 };
 
 export type SpotlightView =
@@ -26,6 +33,7 @@ export type SpotlightView =
       oneLiner: string | null;
       twinLabels: string[];
       deadlineAt: string;
+      isSeed: boolean;
     };
 
 type SpotlightCardProps = {
@@ -36,15 +44,18 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
   if (spotlight.type === "reviving") {
     return (
       <CardBody
+        file="reviving.ticket"
+        tag="MOLLIE TEST"
         login={spotlight.login}
         avatarUrl={spotlight.avatarUrl}
-        eyebrow="reviving stake"
+        kicker="SPOTLIGHT / REVIVING"
         title={spotlight.title}
         stage={spotlight.stage}
         oneLiner={spotlight.oneLiner}
         twinLabels={spotlight.twinLabels}
         deadlineAt={spotlight.deadlineAt}
         countdownLarge
+        isSeed={spotlight.isSeed}
       />
     );
   }
@@ -53,75 +64,128 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
   const title = item.project?.title ?? `@${item.user.login}`;
   return (
     <CardBody
+      file="spotlight.card"
+      tag="LIVE"
       login={item.user.login}
       avatarUrl={item.user.avatarUrl}
-      eyebrow={KIND_LABEL[item.kind]}
+      kicker={KICKER[item.kind]}
       title={title}
       stage={item.project?.stage ?? null}
       oneLiner={item.project?.oneLiner ?? null}
       twinLabels={item.twinLabels}
       deadlineAt={item.stake?.deadlineAt ?? item.project?.activeStake?.deadlineAt ?? null}
       countdownLarge={item.kind === "stake_active" || Boolean(item.project?.activeStake)}
+      isSeed={item.user.isSeed || Boolean(item.project?.isSeed)}
     />
   );
 }
 
 function CardBody({
+  file,
+  tag,
   login,
   avatarUrl,
-  eyebrow,
+  kicker,
   title,
   stage,
   oneLiner,
   twinLabels,
   deadlineAt,
   countdownLarge,
+  isSeed,
 }: {
+  file: string;
+  tag: string;
   login: string;
   avatarUrl: string | null;
-  eyebrow: string;
+  kicker: string;
   title: string;
   stage: Stage | null;
   oneLiner: string | null;
   twinLabels: string[];
   deadlineAt: string | null;
   countdownLarge?: boolean;
+  isSeed: boolean;
 }) {
   return (
-    <div className="mx-auto w-full max-w-4xl rounded-2xl border border-line bg-panel/95 p-10 shadow-2xl backdrop-blur-sm">
-      <div className="flex flex-wrap items-center gap-4">
-        <Avatar src={avatarUrl} login={login} size="lg" />
-        <div>
-          <p className="text-lg text-muted">@{login}</p>
-          <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">{eyebrow}</p>
-        </div>
+    <TermWindow file={file} tag={tag} className="wall-slam w-full" bodyClassName="p-8 md:p-10">
+      <Kicker>{kicker}</Kicker>
+      <div className="mt-5 flex items-center gap-5">
+        <WallAvatar src={avatarUrl} login={login} />
+        <p className="font-mono text-3xl text-muted">@{login}</p>
       </div>
-      <h2 className="mt-6 text-4xl font-bold tracking-tight text-fg md:text-5xl">{title}</h2>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {stage ? <Pill variant={stage}>{stage}</Pill> : <Pill variant="muted">no project</Pill>}
+      <h2 className={`${DISPLAY} mt-6 text-5xl text-fg md:text-7xl`}>{title}</h2>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        {stage ? (
+          <span className={`border px-3 py-1 font-mono text-xl uppercase tracking-wide ${STAGE_PILL[stage]}`}>
+            {stage}
+          </span>
+        ) : (
+          <span className="border border-line px-3 py-1 font-mono text-xl uppercase tracking-wide text-muted">
+            no project
+          </span>
+        )}
+        {isSeed ? (
+          <span className="border border-dashed border-fg px-3 py-1 font-mono text-xl uppercase tracking-wide text-fg">
+            seed
+          </span>
+        ) : null}
         {twinLabels.map((label) => (
-          <span
-            key={label}
-            className="rounded-full border border-accent/30 bg-accent/10 px-4 py-1.5 text-sm font-medium text-accent"
-          >
+          <span key={label} className="border border-line px-3 py-1 font-mono text-xl uppercase text-fg">
             {label}
           </span>
         ))}
       </div>
-      <p className="mt-6 text-sm font-medium uppercase tracking-widest text-muted">Reviewer&apos;s take</p>
-      {oneLiner ? <p className="mt-2 text-2xl leading-snug text-fg/90">&ldquo;{oneLiner}&rdquo;</p> : null}
+      {oneLiner ? (
+        <div className="mt-7 border border-line bg-bg px-6 py-5">
+          <Kicker>REVIEWER</Kicker>
+          <p className="mt-3 font-mono text-3xl leading-snug text-fg">&ldquo;{oneLiner}&rdquo;</p>
+        </div>
+      ) : null}
       {deadlineAt && countdownLarge ? (
         <BigCountdown deadlineAt={deadlineAt} />
       ) : deadlineAt ? (
-        <div className="mt-4">
-          <Countdown deadlineAt={deadlineAt} prefix="deadline" />
-        </div>
+        <DeadlineLine deadlineAt={deadlineAt} />
       ) : null}
+    </TermWindow>
+  );
+}
+
+function WallAvatar({ src, login }: { src: string | null; login: string }) {
+  const [failed, setFailed] = useState(false);
+  const initials = login.slice(0, 2).toUpperCase();
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt=""
+        width={96}
+        height={96}
+        onError={() => setFailed(true)}
+        className="h-24 w-24 shrink-0 border border-line object-cover"
+      />
+    );
+  }
+  return (
+    <div
+      className={`${DISPLAY} flex h-24 w-24 shrink-0 items-center justify-center border border-line bg-bg text-3xl text-fg`}
+    >
+      {initials}
     </div>
   );
 }
 
 function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
+  const text = useTicker(deadlineAt);
+  return <p className={`${DISPLAY} mt-6 text-6xl text-accent md:text-8xl`}>{text}</p>;
+}
+
+function DeadlineLine({ deadlineAt }: { deadlineAt: string }) {
+  const text = useTicker(deadlineAt);
+  return <p className={`${DISPLAY} mt-6 text-4xl text-accent`}>{text}</p>;
+}
+
+function useTicker(deadlineAt: string): string {
   const [text, setText] = useState(() => formatTimeLeft(deadlineAt));
   useEffect(() => {
     const tick = () => setText(formatTimeLeft(deadlineAt));
@@ -129,7 +193,5 @@ function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [deadlineAt]);
-  return (
-    <p className="mt-4 font-mono text-6xl font-bold tabular-nums text-reviving md:text-7xl">{text}</p>
-  );
+  return text;
 }

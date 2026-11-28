@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { WallScreen } from "@/components/wall/WallScreen";
 
 type WallPageProps = {
@@ -7,5 +8,10 @@ type WallPageProps = {
 export default async function WallPage({ searchParams }: WallPageProps) {
   const params = await searchParams;
   const useFixture = params.fixture === "1";
-  return <WallScreen useFixture={useFixture} />;
+  return (
+    <>
+      <Script src="/sakuga-vfx/button.js" strategy="afterInteractive" />
+      <WallScreen useFixture={useFixture} />
+    </>
+  );
 }
