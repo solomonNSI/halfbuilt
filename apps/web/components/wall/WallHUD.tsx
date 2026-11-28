@@ -24,20 +24,39 @@ export function WallHUD({
   fixture?: boolean;
   children?: React.ReactNode;
 }) {
-  const [pop, setPop] = useState(false);
-  const prev = useRef(stats.realBuilders);
+  const [pop, setPop] = useState({ real: false, met: false, together: false });
+  const prev = useRef({
+    real: stats.realBuilders,
+    met: stats.meetups,
+    together: stats.buildingTogether,
+  });
   const numRef = useRef<HTMLParagraphElement>(null);
+  const metRef = useRef<HTMLParagraphElement>(null);
+  const togetherRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const before = prev.current;
-    prev.current = stats.realBuilders;
-    if (stats.realBuilders <= before) return;
-    setPop(true);
-    const el = numRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    playPon({ x: rect.right - 8, y: rect.top + rect.height * 0.42 }, "wall");
-  }, [stats.realBuilders]);
+    prev.current = {
+      real: stats.realBuilders,
+      met: stats.meetups,
+      together: stats.buildingTogether,
+    };
+    const hits: { key: "real" | "met" | "together"; el: HTMLParagraphElement | null }[] = [];
+    if (stats.realBuilders > before.real) hits.push({ key: "real", el: numRef.current });
+    if (stats.meetups > before.met) hits.push({ key: "met", el: metRef.current });
+    if (stats.buildingTogether > before.together) hits.push({ key: "together", el: togetherRef.current });
+    if (!hits.length) return;
+    setPop((current) => {
+      const next = { ...current };
+      for (const hit of hits) next[hit.key] = true;
+      return next;
+    });
+    for (const hit of hits) {
+      if (!hit.el) continue;
+      const rect = hit.el.getBoundingClientRect();
+      playPon({ x: rect.right - 8, y: rect.top + rect.height * 0.42 }, "wall");
+    }
+  }, [stats.realBuilders, stats.meetups, stats.buildingTogether]);
 
   return (
     <div className="pointer-events-none relative z-20 flex h-full min-h-0 flex-col gap-4 p-6 lg:p-8">
@@ -47,8 +66,8 @@ export function WallHUD({
           <Kicker>REAL BUILDERS</Kicker>
           <p
             ref={numRef}
-            onAnimationEnd={() => setPop(false)}
-            className={`${DISPLAY} text-[clamp(6.5rem,11vw,9rem)] text-fg ${pop ? "wall-squash" : ""}`}
+            onAnimationEnd={() => setPop((current) => ({ ...current, real: false }))}
+            className={`${DISPLAY} text-[clamp(6.5rem,11vw,9rem)] text-fg ${pop.real ? "wall-squash" : ""}`}
           >
             {stats.realBuilders}
           </p>
@@ -56,7 +75,23 @@ export function WallHUD({
             seeded: {SEED_REPO_COUNT} real repos by @{SEED_GITHUB_LOGIN}
           </p>
         </div>
-        <TermWindow file="room.stats" tag="LIVE" className="shrink-0" bodyClassName="flex gap-8 px-6 py-4">
+        <TermWindow file="room.stats" tag="LIVE" className="shrink-0" bodyClassName="flex flex-wrap justify-end gap-x-6 gap-y-3 px-6 py-4">
+          <Stat
+            label="pairs met"
+            value={String(stats.meetups)}
+            lime
+            pop={pop.met}
+            valueRef={metRef}
+            onPopEnd={() => setPop((current) => ({ ...current, met: false }))}
+          />
+          <Stat
+            label="building together"
+            value={String(stats.buildingTogether)}
+            lime
+            pop={pop.together}
+            valueRef={togetherRef}
+            onPopEnd={() => setPop((current) => ({ ...current, together: false }))}
+          />
           <Stat label="reviving" value={String(stats.reviving)} lime />
           <Stat label="shipped" value={String(stats.shipped)} />
           <Stat label="pot" value={euros(stats.potCents)} />
@@ -72,11 +107,31 @@ export function WallHUD({
   );
 }
 
-function Stat({ label, value, lime = false }: { label: string; value: string; lime?: boolean }) {
+function Stat({
+  label,
+  value,
+  lime = false,
+  pop = false,
+  valueRef,
+  onPopEnd,
+}: {
+  label: string;
+  value: string;
+  lime?: boolean;
+  pop?: boolean;
+  valueRef?: React.Ref<HTMLParagraphElement>;
+  onPopEnd?: () => void;
+}) {
   return (
-    <div className="min-w-[8.5rem] text-right">
-      <p className="font-mono text-xl uppercase tracking-[0.14em] text-muted">{label}</p>
-      <p className={`${DISPLAY} text-5xl ${lime ? "text-accent" : "text-fg"}`}>{value}</p>
+    <div className="text-right">
+      <p className="font-mono text-lg uppercase tracking-[0.12em] text-muted">{label}</p>
+      <p
+        ref={valueRef}
+        onAnimationEnd={onPopEnd}
+        className={`${DISPLAY} text-4xl xl:text-5xl ${lime ? "text-accent" : "text-fg"} ${pop ? "wall-squash" : ""}`}
+      >
+        {value}
+      </p>
     </div>
   );
 }

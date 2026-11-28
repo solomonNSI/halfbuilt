@@ -55,7 +55,7 @@ function pointIn(el: HTMLElement | null, fx: number, fy: number, fallback: Pt): 
 
 export function WallScreen({ useFixture }: { useFixture: boolean }) {
   const { wall, graph, fixtureMode, takeQueuedEvent, queueVersion } = useWallFeed(useFixture);
-  const { spotlight, focusNodeId, tick } = useSpotlight(wall, graph, takeQueuedEvent, queueVersion);
+  const { spotlight, focusNodeId, partnerFocusId, tick } = useSpotlight(wall, graph, takeQueuedEvent, queueVersion);
   const cardRef = useRef<HTMLDivElement>(null);
   const played = useRef<string | null>(null);
   const lastOrigin = useRef<Pt | null>(null);
@@ -116,6 +116,7 @@ export function WallScreen({ useFixture }: { useFixture: boolean }) {
           data={graph}
           dimmed
           spotlightNodeId={focusNodeId}
+          partnerNodeId={partnerFocusId}
           className="pointer-events-none"
         />
       </div>

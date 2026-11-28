@@ -13,8 +13,8 @@ const KICKER: Record<SpotlightItem["kind"], string> = {
   shipped: "SPOTLIGHT / SHIPPED",
   refunded: "SPOTLIGHT / REFUNDED",
   missed: "SPOTLIGHT / MISSED",
-  meetup_accepted: "SPOTLIGHT / MEET AT THE WALL",
-  building_together: "SPOTLIGHT / BUILDING TOGETHER",
+  meetup_accepted: "MEET AT THE WALL",
+  building_together: "BUILDING TOGETHER",
 };
 
 const STAGE_PILL: Record<Stage, string> = {
@@ -63,6 +63,9 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
   }
 
   const { item } = spotlight;
+  if (item.meetup && (item.kind === "meetup_accepted" || item.kind === "building_together")) {
+    return <MeetCard item={item} />;
+  }
   const title = item.project?.title ?? `@${item.user.login}`;
   return (
     <CardBody
@@ -79,6 +82,32 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
       countdownLarge={item.kind === "stake_active" || Boolean(item.project?.activeStake)}
       isSeed={item.user.isSeed || Boolean(item.project?.isSeed)}
     />
+  );
+}
+
+function MeetCard({ item }: { item: SpotlightItem }) {
+  const meetup = item.meetup;
+  if (!meetup) return null;
+  const together = item.kind === "building_together";
+  const mine = item.project?.title ?? "untitled";
+  return (
+    <TermWindow file="meet.now" tag={together ? "BUILDING" : "ACCEPTED"} className="wall-slam w-full" bodyClassName="p-8 md:p-10">
+      <Kicker>{together ? "BUILDING TOGETHER" : "MEET AT THE WALL"}</Kicker>
+      <div className="mt-6 flex items-center justify-center gap-6">
+        <WallAvatar src={item.user.avatarUrl} login={item.user.login} />
+        <span className={`${DISPLAY} text-6xl text-accent md:text-7xl`} aria-hidden>
+          ↔
+        </span>
+        <WallAvatar src={meetup.partner.avatarUrl} login={meetup.partner.login} />
+      </div>
+      <h2 className={`${DISPLAY} mt-6 text-center text-5xl text-fg md:text-7xl`}>
+        @{item.user.login} × @{meetup.partner.login}
+      </h2>
+      <p className="mt-4 text-center font-mono text-2xl uppercase tracking-wide text-muted">
+        {mine} · {meetup.partnerProject.title}
+      </p>
+      <p className={`${DISPLAY} mt-8 text-center text-4xl leading-[0.95] text-fg md:text-6xl`}>{meetup.prompt}</p>
+    </TermWindow>
   );
 }
 

@@ -11,6 +11,25 @@ function graphNodeId(item: SpotlightItem): string {
   return `u:${item.user.id}`;
 }
 
+function partnerNodeId(item: SpotlightItem): string | null {
+  switch (item.kind) {
+    case "meetup_accepted":
+    case "building_together":
+      return item.meetup ? `p:${item.meetup.partnerProject.id}` : null;
+    case "join":
+    case "scan_done":
+    case "stake_active":
+    case "shipped":
+    case "refunded":
+    case "missed":
+      return null;
+    default: {
+      const exhaustive: never = item.kind;
+      return exhaustive;
+    }
+  }
+}
+
 function twinLabelsForProject(graph: GraphResponse, projectId: string): string[] {
   const pid = `p:${projectId}`;
   return graph.links
@@ -27,6 +46,7 @@ export function useSpotlight(
 ) {
   const [spotlight, setSpotlight] = useState<SpotlightView | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
+  const [partnerFocusId, setPartnerFocusId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const idleRevIdx = useRef(0);
   const idleRandomIdx = useRef(0);
@@ -41,11 +61,12 @@ export function useSpotlight(
     let cancelled = false;
     let timer: number | undefined;
 
-    const show = (view: SpotlightView, nodeId: string | null) => {
+    const show = (view: SpotlightView, nodeId: string | null, partnerId: string | null = null) => {
       if (cancelled) return;
       setTick((n) => n + 1);
       setSpotlight(view);
       setFocusNodeId(nodeId);
+      setPartnerFocusId(partnerId);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         if (!cancelled) scheduleNext();
@@ -56,7 +77,7 @@ export function useSpotlight(
       if (cancelled) return;
       const ev = takeQueuedEvent();
       if (ev) {
-        show({ type: "event", item: ev }, graphNodeId(ev));
+        show({ type: "event", item: ev }, graphNodeId(ev), partnerNodeId(ev));
         return;
       }
 
@@ -83,7 +104,7 @@ export function useSpotlight(
       if (recentEvents.length) {
         const item = recentEvents[idleRandomIdx.current % recentEvents.length]!;
         idleRandomIdx.current = (idleRandomIdx.current + 7) % recentEvents.length;
-        show({ type: "event", item }, graphNodeId(item));
+        show({ type: "event", item }, graphNodeId(item), partnerNodeId(item));
         return;
       }
 
@@ -98,5 +119,5 @@ export function useSpotlight(
     };
   }, [graph, takeQueuedEvent, queueVersion, idleReviving, recentEvents]);
 
-  return { spotlight, focusNodeId, tick };
+  return { spotlight, focusNodeId, partnerFocusId, tick };
 }

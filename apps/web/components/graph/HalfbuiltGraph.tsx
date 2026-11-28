@@ -30,6 +30,7 @@ type HalfbuiltGraphProps = {
   data: GraphResponse;
   dimmed?: boolean;
   spotlightNodeId?: string | null;
+  partnerNodeId?: string | null;
   interactive?: boolean;
   className?: string;
   onProjectClick?: (projectId: string) => void;
@@ -84,7 +85,7 @@ function paintChip(
 
 export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphProps>(
   function HalfbuiltGraph(
-    { data, dimmed = false, spotlightNodeId = null, interactive = false, className, onProjectClick },
+    { data, dimmed = false, spotlightNodeId = null, partnerNodeId = null, interactive = false, className, onProjectClick },
     ref,
   ) {
     const fgRef = useRef<GraphApi | null>(null);
@@ -157,22 +158,30 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         tries += 1;
         // force-graph writes x/y onto the objects passed in as graphData, not the source array.
         const target = (liveNodes.current as ForceNode[]).find((n) => n.id === spotlightNodeId);
+        const partner = partnerNodeId
+          ? (liveNodes.current as ForceNode[]).find((n) => n.id === partnerNodeId)
+          : undefined;
         if (tries > 16 && target?.x != null && target.y != null && fgRef.current) {
-          fgRef.current.centerAt(target.x, target.y, 700);
-          fgRef.current.zoom(dimmed ? 2.2 : 2.8, 700);
+          if (partner?.x != null && partner.y != null) {
+            fgRef.current.centerAt((target.x + partner.x) / 2, (target.y + partner.y) / 2, 700);
+            fgRef.current.zoom(dimmed ? 1.55 : 1.9, 700);
+          } else {
+            fgRef.current.centerAt(target.x, target.y, 700);
+            fgRef.current.zoom(dimmed ? 2.2 : 2.8, 700);
+          }
           return;
         }
         if (tries < 150) raf = requestAnimationFrame(attempt);
       };
       raf = requestAnimationFrame(attempt);
       return () => cancelAnimationFrame(raf);
-    }, [spotlightNodeId, dimmed]);
+    }, [spotlightNodeId, partnerNodeId, dimmed]);
 
     const nodeCanvasObject = useCallback(
       (node: ForceNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
         if (node.x == null || node.y == null) return;
         const pulse = (Date.now() % 1400) / 1400;
-        const isSpot = node.id === spotlightNodeId;
+        const isSpot = node.id === spotlightNodeId || node.id === partnerNodeId;
         const baseAlpha = dimmed ? (isSpot ? 1 : 0.8) : 1;
         const r =
           (node.kind === "user" ? 8 + node.val * 1.05 : 10 + node.val * 1.15 + (node.reviving ? pulse * 1.6 : 0)) *
@@ -180,6 +189,22 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
         ctx.save();
         ctx.globalAlpha = baseAlpha;
+
+        if (node.id === spotlightNodeId && partnerNodeId) {
+          const other = (graphData.nodes as ForceNode[]).find((n) => n.id === partnerNodeId);
+          if (other?.x != null && other.y != null) {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = COLORS.lime;
+            ctx.lineWidth = 3.5 / globalScale;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(node.x, node.y);
+            ctx.lineTo(other.x, other.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
 
         const hot = isSpot || node.reviving;
         let fill: string = node.kind === "user" ? COLORS.dim : COLORS.dimLite;
@@ -241,7 +266,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
         ctx.restore();
       },
-      [dimmed, hoverNodeId, interactive, spotlightNodeId],
+      [dimmed, graphData.nodes, hoverNodeId, interactive, partnerNodeId, spotlightNodeId],
     );
 
     const linkCanvasObject = useCallback(
