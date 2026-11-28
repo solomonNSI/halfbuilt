@@ -2,7 +2,7 @@ import type { RepoFacts } from "@halfbuilt/shared";
 import { embedText, isStubMode, meetupPrompt, pickTwins, reviewModel, reviewRepo, reviewerStatus, type MeetupSide, type TwinCandidate } from "./index";
 import { meetupFallback } from "./meetup";
 import { pairTextOk } from "./text";
-import { stubPickTwins } from "./twins";
+import { settleTwinLabel, stubPickTwins } from "./twins";
 
 const DAY = 86_400_000;
 
@@ -296,6 +296,43 @@ function assertNamed(text: string, logins: string[], requireLogin: boolean): voi
   }
 }
 
+function assertFrames(): void {
+  const stuck = "both stuck on mdx content";
+  const once = settleTwinLabel(stuck, "left", "right");
+  check(once === settleTwinLabel(stuck, "right", "left"), `rewrite depends on order: ${once}`);
+  check(once === settleTwinLabel(stuck, "left", "right"), "rewrite was not deterministic");
+  check(words(once) <= 6, `rewrite over 6 words: ${once}`);
+  check(!/^both\s+stuck\s+on\b/i.test(once), `rewrite still monotone: ${once}`);
+  check(/\bmdx\b/.test(once), `rewrite dropped the noun: ${once}`);
+  check(once === once.toLowerCase(), `rewrite kept capitals: ${once}`);
+  check(pairTextOk(once, ["ada", "noah"], false), `rewrite looked like a name: ${once}`);
+
+  const babel = settleTwinLabel("Both Stuck On Babel Transforms", "p1", "p2");
+  check(/\bbabel\b/.test(babel) && babel === babel.toLowerCase(), `babel rewrite: ${babel}`);
+  check(!/^both\s+stuck\s+on\b/i.test(babel), `babel rewrite still monotone: ${babel}`);
+  check(words(babel) <= 6, `babel rewrite over 6 words: ${babel}`);
+
+  for (const generic of ["both similar projects", "both unfinished side projects", "both stalled side projects"]) {
+    const rewritten = settleTwinLabel(generic, "p1", "p2");
+    check(!/^both\b/i.test(rewritten), `${generic} stayed generic: ${rewritten}`);
+    check(words(rewritten) <= 6, `${generic} over 6 words: ${rewritten}`);
+  }
+
+  check(settleTwinLabel("both abandoned compilers", "p1", "p2") === "both abandoned compilers", "concrete both-label was rewritten");
+  check(settleTwinLabel("both quiet since 2021", "p1", "p2") === "both quiet since 2021", "era label was rewritten");
+
+  const seen = new Set<string>();
+  for (let i = 0; i < 64; i++) {
+    const label = settleTwinLabel(stuck, `left-${i}`, "right");
+    check(words(label) <= 6 && /\bmdx\b/.test(label), `frame broke: ${label}`);
+    check(!/^both\s+stuck\s+on\b/i.test(label), `frame still monotone: ${label}`);
+    seen.add(label);
+  }
+  check(seen.size >= 8, `expected 8 frames, got ${[...seen].join(" | ")}`);
+}
+
+assertFrames();
+
 if (!isStubMode()) {
   const model = reviewModel();
   const livePairs: Array<{ name: string; a: TwinCandidate; b: TwinCandidate }> = [
@@ -328,21 +365,23 @@ if (!isStubMode()) {
         projectId: "00000000-0000-4000-8000-000000000033",
         ownerLogin: "mia",
         title: "film-picker",
-        purpose: "Recommends films from a short watch history.",
+        purpose: "Recommends films from a short watch history. Never shipped.",
         tags: ["recommender", "films"],
         stack: ["Python"],
         whatWorks: "rank films from a watch history",
         stoppedAt: "no book support",
+        stage: "stalled",
       },
       b: {
         projectId: "00000000-0000-4000-8000-000000000034",
         ownerLogin: "leo",
         title: "shelf-rank",
-        purpose: "A book recommender that ranks what to read next.",
+        purpose: "A book recommender that ranks what to read next. Never shipped.",
         tags: ["recommender", "books"],
         stack: ["Python"],
         whatWorks: "rank books on a shelf",
         stoppedAt: "still types every film by hand",
+        stage: "stalled",
       },
     },
     {
@@ -351,35 +390,164 @@ if (!isStubMode()) {
         projectId: "00000000-0000-4000-8000-000000000035",
         ownerLogin: "kentcdodds",
         title: "canvas-loops",
-        purpose: "Procedural canvases for retro animated backdrops.",
+        purpose: "Procedural canvases for retro animated backdrops, parked for months.",
         tags: ["canvas", "animation"],
         stack: ["TypeScript"],
         whatWorks: "turn procedural canvases into retro animated backdrops",
         stoppedAt: "no player yet",
+        stage: "stalled",
       },
       b: {
         projectId: "00000000-0000-4000-8000-000000000036",
         ownerLogin: "sloan",
         title: "backdrop-player",
-        purpose: "A player for hand-drawn game backdrops.",
+        purpose: "A player for hand-drawn game backdrops, also parked.",
         tags: ["canvas", "animation"],
         stack: ["TypeScript"],
         whatWorks: "play a backdrop loop",
         stoppedAt: "still draws every backdrop by hand",
+        stage: "stalled",
+      },
+    },
+    {
+      name: "mdx-content",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000041",
+        ownerLogin: "ada",
+        title: "garden-mdx",
+        purpose: "A docs garden that stores posts as mdx content. Half built.",
+        tags: ["mdx", "content"],
+        stack: ["TypeScript"],
+        whatWorks: "parse mdx content into a tree",
+        stoppedAt: "rendering that mdx content",
+        stage: "mvp",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000042",
+        ownerLogin: "noah",
+        title: "leaf-render",
+        purpose: "Renders an mdx content tree. Half built.",
+        tags: ["mdx", "rendering"],
+        stack: ["TypeScript"],
+        whatWorks: "render a content tree to html",
+        stoppedAt: "still no real mdx content loaded",
+        stage: "mvp",
+      },
+    },
+    {
+      name: "mdx-rival",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000043",
+        ownerLogin: "mia",
+        title: "draft-blog",
+        purpose: "An mdx blog with unpublished drafts.",
+        tags: ["mdx", "blog"],
+        stack: ["TypeScript"],
+        whatWorks: "render one mdx blog post",
+        stoppedAt: "the blog index never shipped",
+        stage: "mvp",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000044",
+        ownerLogin: "leo",
+        title: "docs-site",
+        purpose: "A rival mdx site for product docs.",
+        tags: ["mdx", "site"],
+        stack: ["JavaScript"],
+        whatWorks: "a sidebar for an mdx site",
+        stoppedAt: "blog posts are still loose mdx files",
+        stage: "mvp",
+      },
+    },
+    {
+      name: "babel",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000045",
+        ownerLogin: "ada",
+        title: "trim-plugin",
+        purpose: "A babel transform that drops unused exports.",
+        tags: ["babel", "transforms"],
+        stack: ["JavaScript"],
+        whatWorks: "a babel transform for unused exports",
+        stoppedAt: "source maps break after the transform",
+        stage: "mvp",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000046",
+        ownerLogin: "noah",
+        title: "fold-plugin",
+        purpose: "The same babel transform itch, written in rust.",
+        tags: ["babel", "transforms"],
+        stack: ["Rust"],
+        whatWorks: "fold constant expressions in a babel transform",
+        stoppedAt: "the transform still breaks source maps",
+        stage: "mvp",
+      },
+    },
+    {
+      name: "voice",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000047",
+        ownerLogin: "mia",
+        title: "voice-inbox",
+        purpose: "A whatsapp bot that files voice notes. Still open.",
+        tags: ["whatsapp", "voice"],
+        stack: ["TypeScript"],
+        whatWorks: "save a voice note transcript",
+        stoppedAt: "search across voice notes",
+        stage: "idea",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000048",
+        ownerLogin: "leo",
+        title: "voice-search",
+        purpose: "Search across saved voice transcripts. Still open.",
+        tags: ["voice", "search"],
+        stack: ["Python"],
+        whatWorks: "search a folder of transcripts",
+        stoppedAt: "no whatsapp voice ingest yet",
+        stage: "idea",
+      },
+    },
+    {
+      name: "parsers",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000049",
+        ownerLogin: "ada",
+        title: "expr-parser",
+        purpose: "A rust parser for a tiny expression language.",
+        tags: ["parser", "compiler"],
+        stack: ["Rust"],
+        whatWorks: "parse expressions into an ast",
+        stoppedAt: "no interpreter for the ast",
+        stage: "mvp",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-00000000004a",
+        ownerLogin: "noah",
+        title: "ast-walk",
+        purpose: "An interpreter that walks an ast and has no parser.",
+        tags: ["parser", "interpreter"],
+        stack: ["Rust"],
+        whatWorks: "run a small ast",
+        stoppedAt: "the parser still rejects blocks",
+        stage: "mvp",
       },
     },
   ];
   const startedAt = Date.now();
-  const live: Array<{ pair: string; source: string; label: string; whyTalk: string }> = [];
+  const live: Array<{ pair: string; source: string; label: string; whyTalk: string; logins: [string, string] }> = [];
   for (const pair of livePairs) {
     const twins = await pickTwins(pair.a, [pair.b]);
     const pick = twins.picks[0];
-    check(twins.source === "openai", `${pair.name} twins fell back to stub`);
-    check(pick !== undefined, `${pair.name} missing pick`);
-    if (!pick) continue;
-    assertNamed(pick.whyTalk, [pair.a.ownerLogin, pair.b.ownerLogin], true);
-    assertNamed(pick.label, [pair.a.ownerLogin, pair.b.ownerLogin], false);
-    live.push({ pair: pair.name, source: twins.source, label: pick.label, whyTalk: pick.whyTalk });
+    console.log(`LABEL ${pair.name}: ${twins.source} :: ${pick?.label ?? ""}`);
+    live.push({
+      pair: pair.name,
+      source: twins.source,
+      label: pick?.label ?? "",
+      whyTalk: pick?.whyTalk ?? "",
+      logins: [pair.a.ownerLogin, pair.b.ownerLogin],
+    });
   }
   const meetup = await meetupPrompt(
     {
@@ -401,11 +569,22 @@ if (!isStubMode()) {
       stack: livePairs[0]?.b.stack ?? [],
     },
   );
+  const ms = Date.now() - startedAt;
+  console.log("TWIN LABELS");
+  for (const item of live) console.log(`${item.pair}: ${item.label}`);
+  console.log(JSON.stringify({ model, ms, live, prompt: meetup.prompt }, null, 2));
+  check(livePairs.length === 8, `expected 8 pairs, got ${livePairs.length}`);
+  for (const item of live) {
+    check(item.source === "openai", `${item.pair} twins fell back to stub`);
+    check(item.label.length > 0, `${item.pair} missing pick`);
+    check(words(item.label) <= 6, `${item.pair} label over 6 words: ${item.label}`);
+    check(!/^both\s+stuck\s+on\b/i.test(item.label), `${item.pair} label still monotone: ${item.label}`);
+    assertNamed(item.whyTalk, item.logins, true);
+    assertNamed(item.label, item.logins, false);
+  }
   check(meetup.source === "openai", "meetup fell back to stub");
   check(words(meetup.prompt) <= 40, `meetup prompt over 40 words: ${meetup.prompt}`);
   assertNamed(meetup.prompt, ["ada", "noah"], true);
-  const ms = Date.now() - startedAt;
-  console.log(JSON.stringify({ model, ms, live, prompt: meetup.prompt }, null, 2));
   console.log(`names ok in ${ms}ms model ${model}`);
 } else {
 const started = Date.now();
@@ -494,7 +673,7 @@ const pairLabels = labelPairs.map((pair) => {
   const label = picks[0]?.label ?? "";
   check(label.length > 0, `${pair.name} missing label`);
   check(words(label) <= 6, `${pair.name} label over 6 words: ${label}`);
-  check(label.startsWith("both "), `${pair.name} label should start with both: ${label}`);
+  check(!/^both\s+stuck\s+on\b/i.test(label), `${pair.name} label still monotone: ${label}`);
   check(label !== "closest unfinished side project", `${pair.name} used the generic fallback`);
   check(JSON.stringify(picks) === JSON.stringify(again), `${pair.name} label not deterministic`);
   return { pair: pair.name, label, score: picks[0]?.score ?? null, whyTalk: picks[0]?.whyTalk ?? "" };

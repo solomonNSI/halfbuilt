@@ -5,14 +5,99 @@ import { responseFormat, twinResponseSchema } from "./schema";
 import { GENERIC_TWIN, clampUnit, clip, hashString, limitWords, pairTextOk, scrub, tokenize } from "./text";
 import type { TwinCandidate, TwinPickResult } from "./types";
 
+/** Words that do not name the shared thing inside a "both …" label. */
+const LABEL_FILLER = new Set([
+  "a", "an", "the", "both", "stuck", "on", "stalled", "abandoned", "chasing", "parked",
+  "unfinished", "similar", "quiet", "since", "side", "same", "just", "still", "project",
+  "projects", "thing", "things", "stuff", "work", "app", "apps", "and", "with", "for",
+  "their", "shared", "open", "left", "half", "built", "half-built", "in", "of", "to",
+  "into", "your", "our", "some", "any", "really", "very", "two", "pair", "pairs", "also",
+  "all", "its", "they", "them", "are", "is", "was",
+]);
+
+const LABEL_FRAMES: readonly {
+  pattern: string;
+  overhead: number;
+  double: boolean;
+  render: (thing: string) => string;
+}[] = [
+  { pattern: "two half-built {thing}", overhead: 3, double: false, render: (thing) => `two half-built ${thing}` },
+  { pattern: "{thing}, neither shipped", overhead: 2, double: false, render: (thing) => `${thing}, neither shipped` },
+  { pattern: "parked {thing}, twice", overhead: 2, double: false, render: (thing) => `parked ${thing}, twice` },
+  { pattern: "rival {thing}", overhead: 1, double: false, render: (thing) => `rival ${thing}` },
+  { pattern: "same {itch}, different stacks", overhead: 3, double: false, render: (thing) => `same ${thing}, different stacks` },
+  { pattern: "{thing} vs {thing}", overhead: 1, double: true, render: (thing) => `${thing} vs ${thing}` },
+  { pattern: "{thing}, still open", overhead: 2, double: false, render: (thing) => `${thing}, still open` },
+  { pattern: "matching {thing} gap", overhead: 2, double: false, render: (thing) => `matching ${thing} gap` },
+];
+
+function framePattern(index: number): string {
+  return LABEL_FRAMES[index]?.pattern ?? "{thing}";
+}
+
 const TWIN_SYSTEM = `You match unfinished projects. Prefer a complement: one builder's what already works fills the other's where-they-stopped.
 Same-thing overlap is the fallback, not the goal. Ignore generic overlap such as ai, agent, llm, nextjs, react, saas, app, web.
 Pick the 2 or 3 best candidates. If only one is real, return just that one.
-label: at most 6 words, lowercase, about the concrete overlap, shaped like "both stuck on <shared thing>".
+label: at most 6 words, lowercase. Name the concrete shared thing. Vary the framing. Never start a label with "both stuck on".
+Walk this list in order and use the first pattern that fits. Do not reuse a pattern within one response. "${framePattern(6)}" is only for a pair that fits nothing earlier. Do not default to it.
+- stacks differ and the itch is the same → ${framePattern(4)}
+- one builder's working piece is the other's stop → ${framePattern(5)}
+- two different products share one noun → ${framePattern(3)}
+- both went quiet → ${framePattern(2)}
+- nothing has shipped → ${framePattern(1)}
+- each holds the piece the other lacks → ${framePattern(7)}
+- both are mid-build on one noun → ${framePattern(0)}
+- none of the above → ${framePattern(6)}
+{thing} and {itch} stand in for the shared noun. No person names. Fill the placeholder. Do not copy the braces.
 whyTalk: one sentence shaped like "@<their login> has <what already works>, @<your login> needs <where they stopped> — try <one tiny action> together."
 Refer to people only by the @logins in the user message. Do not invent or reuse any other person.
 score: 0 to 1, higher when what already works fills where they stopped.
 Use only projectId values from the candidate list.`;
+
+function contentWords(phrase: string): string[] {
+  return phrase
+    .toLowerCase()
+    .replace(/[.,;:!?"'`]+/g, " ")
+    .split(/\s+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length > 0 && !LABEL_FILLER.has(word));
+}
+
+function startsBothStuck(label: string): boolean {
+  return /^both\s+stuck\s+on\b/i.test(label.trim());
+}
+
+/** "both similar projects" and the other fillers that name no concrete thing. */
+function genericBoth(label: string): boolean {
+  const trimmed = label.trim();
+  if (!/^both\b/i.test(trimmed)) return false;
+  if (/\b(?:19|20)\d{2}\b/.test(trimmed)) return false;
+  return contentWords(trimmed).length === 0;
+}
+
+function fitThing(words: string[], maxWords: number): string {
+  const source = words.length > 0 ? words : ["side", "projects"];
+  return source.slice(0, Math.max(1, maxWords)).join(" ");
+}
+
+function variedLabel(words: string[], leftId: string, rightId: string): string {
+  const seedIds = [leftId, rightId].sort();
+  const index = hashString(`${seedIds[0] ?? ""}:${seedIds[1] ?? ""}`) % LABEL_FRAMES.length;
+  const frame = LABEL_FRAMES[index] ?? LABEL_FRAMES[0];
+  if (!frame) return "two half-built side projects";
+  const budget = frame.double
+    ? Math.max(1, Math.floor((TWIN_LABEL_MAX_WORDS - frame.overhead) / 2))
+    : Math.max(1, TWIN_LABEL_MAX_WORDS - frame.overhead);
+  return limitWords(frame.render(fitThing(words, budget)), TWIN_LABEL_MAX_WORDS);
+}
+
+/** Rewrite monotone "both stuck on …" labels. Other labels pass through, capped at 6 words. */
+export function settleTwinLabel(label: string, leftId: string, rightId: string): string {
+  const trimmed = label.trim();
+  if (!trimmed) return variedLabel([], leftId, rightId);
+  if (!startsBothStuck(trimmed) && !genericBoth(trimmed)) return limitWords(trimmed, TWIN_LABEL_MAX_WORDS);
+  return variedLabel(contentWords(trimmed), leftId, rightId);
+}
 
 /** Earlier entries are more specific. Keys are matched on word boundaries. */
 const DOMAINS: ReadonlyArray<{ noun: string; keys: readonly string[] }> = [
@@ -263,9 +348,14 @@ export function stubPickTwins(me: TwinCandidate, candidates: TwinCandidate[]): T
 
   const picks: TwinPick[] = [];
   for (const item of chosen) {
+    const label = settleTwinLabel(
+      labelFor(me, item.candidate, item.kind, item.noun),
+      me.projectId,
+      item.candidate.projectId,
+    );
     const parsed = TwinPick.safeParse({
       projectId: item.candidate.projectId,
-      label: labelFor(me, item.candidate, item.kind, item.noun),
+      label,
       whyTalk: whyTalk(me, item.candidate, talkAbout(item.kind, item.noun)),
       score: clampUnit(item.score),
     });
@@ -280,7 +370,7 @@ function stripFences(content: string): string {
   return (fenced?.[1] ?? trimmed).trim();
 }
 
-function normalizePicks(raw: unknown, allowed: ReadonlySet<string>): TwinPick[] {
+function normalizePicks(raw: unknown, allowed: ReadonlySet<string>, meId: string): TwinPick[] {
   const ModelPicks = z.object({
     picks: z.array(
       z.object({
@@ -298,7 +388,7 @@ function normalizePicks(raw: unknown, allowed: ReadonlySet<string>): TwinPick[] 
   const ordered = [...parsed.data.picks].sort((a, b) => b.score - a.score || a.projectId.localeCompare(b.projectId));
   for (const pick of ordered) {
     if (!allowed.has(pick.projectId) || seen.has(pick.projectId)) continue;
-    const label = limitWords(scrub(pick.label), TWIN_LABEL_MAX_WORDS) || "both similar projects";
+    const label = settleTwinLabel(scrub(pick.label) || "both similar projects", meId, pick.projectId);
     const talk = scrub(pick.whyTalk) || "You are building the same unfinished thing.";
     const valid = TwinPick.safeParse({
       projectId: pick.projectId,
@@ -325,6 +415,7 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
           content: [
             `Builder A login: @${me.ownerLogin}`,
             "Refer to people only by the @logins below. Do not use any other name.",
+            'Each label is at most 6 words and names the concrete shared thing. Walk the pattern list in order. Never start a label with "both stuck on". Do not use "still open" unless no earlier pattern fits.',
             JSON.stringify({
               me: {
                 projectId: me.projectId,
@@ -362,7 +453,8 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
   } catch {
     throw new ModelOutputError("twin picks were not json");
   }
-  return guardPicks(me, candidates, normalizePicks(raw, new Set(candidates.map((candidate) => candidate.projectId))));
+  const allowed = new Set(candidates.map((candidate) => candidate.projectId));
+  return guardPicks(me, candidates, normalizePicks(raw, allowed, me.projectId));
 }
 
 function guardPicks(me: TwinCandidate, candidates: TwinCandidate[], picks: TwinPick[]): TwinPick[] {
