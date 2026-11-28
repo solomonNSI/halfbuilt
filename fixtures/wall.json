@@ -1,0 +1,936 @@
+{
+  "stats": {
+    "realBuilders": 51,
+    "seedBuilders": 1,
+    "projects": 107,
+    "reviving": 9,
+    "shipped": 17,
+    "potCents": 5746
+  },
+  "spotlight": [
+    {
+      "eventId": "ecd976b2-3acc-441f-9363-f8bffada1d9f",
+      "kind": "join",
+      "at": "2026-11-28T10:00:00.000Z",
+      "user": {
+        "id": "7de74147-9985-446d-bdd3-a46f7868c1c3",
+        "login": "maya_kites",
+        "name": "maya kites",
+        "avatarUrl": "https://avatars.githubusercontent.com/maya_kites?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": null,
+      "twinLabels": [
+        "same todo app shape",
+        "dueling link shorteners"
+      ],
+      "stake": null
+    },
+    {
+      "eventId": "c96bc920-585d-4042-a32e-6e27a312b5fa",
+      "kind": "scan_done",
+      "at": "2026-11-28T09:59:15.000Z",
+      "user": {
+        "id": "855ff1c7-9a52-4245-b932-52151dcb824d",
+        "login": "devon_stall",
+        "name": "devon stall",
+        "avatarUrl": "https://avatars.githubusercontent.com/devon_stall?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": {
+        "id": "4bf3ff61-fbd3-4680-b17b-5c0e199ce23b",
+        "userId": "855ff1c7-9a52-4245-b932-52151dcb824d",
+        "ownerLogin": "devon_stall",
+        "source": "github",
+        "repoFullName": "devon_stall/abandon-ship-devo",
+        "title": "abandon-ship-devo",
+        "url": "https://github.com/devon_stall/abandon-ship-devo",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Tests exist; author does not.",
+        "stage": "stalled",
+        "percentBuilt": 82,
+        "tags": [
+          "fixture",
+          "stalled"
+        ],
+        "stack": [
+          "typescript"
+        ],
+        "pushedAt": "2026-08-25T08:07:09.719Z",
+        "stars": 32,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": null
+      },
+      "twinLabels": [
+        "matching recipe scrapers"
+      ],
+      "stake": null
+    },
+    {
+      "eventId": "0d9c18fb-d365-4e1b-9115-c24d7a584475",
+      "kind": "stake_active",
+      "at": "2026-11-28T09:58:30.000Z",
+      "user": {
+        "id": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+        "login": "petra_wip",
+        "name": "petra wip",
+        "avatarUrl": "https://avatars.githubusercontent.com/petra_wip?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": {
+        "id": "dfa7c866-2172-4e66-9da8-3f6735720761",
+        "userId": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+        "ownerLogin": "petra_wip",
+        "source": "github",
+        "repoFullName": "petra_wip/readme-pending-petr",
+        "title": "readme-pending-petr",
+        "url": "https://github.com/petra_wip/readme-pending-petr",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Tests exist; author does not.",
+        "stage": "mvp",
+        "percentBuilt": 60,
+        "tags": [
+          "fixture",
+          "mvp"
+        ],
+        "stack": [
+          "nextjs",
+          "postgres"
+        ],
+        "pushedAt": "2026-05-30T18:48:37.797Z",
+        "stars": 8,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": null
+      },
+      "twinLabels": [],
+      "stake": null
+    },
+    {
+      "eventId": "1f538c87-c3bd-468a-9db8-c559243165b0",
+      "kind": "shipped",
+      "at": "2026-11-28T09:57:45.000Z",
+      "user": {
+        "id": "1405abb1-914d-4754-875b-df5533214bf2",
+        "login": "rico_half",
+        "name": "rico half",
+        "avatarUrl": "https://avatars.githubusercontent.com/rico_half?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": {
+        "id": "8c885447-8623-4a25-980f-eac73314e5e8",
+        "userId": "1405abb1-914d-4754-875b-df5533214bf2",
+        "ownerLogin": "rico_half",
+        "source": "github",
+        "repoFullName": "rico_half/unmerged-dreams-rico",
+        "title": "unmerged-dreams-rico",
+        "url": "https://github.com/rico_half/unmerged-dreams-rico",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Could ship in a weekend with shame.",
+        "stage": "stalled",
+        "percentBuilt": 35,
+        "tags": [
+          "fixture",
+          "stalled"
+        ],
+        "stack": [
+          "go"
+        ],
+        "pushedAt": "2026-10-15T05:43:18.695Z",
+        "stars": 6,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": null
+      },
+      "twinLabels": [
+        "same todo app shape",
+        "unfinished map widgets"
+      ],
+      "stake": {
+        "id": "75a0dbc1-8e2a-427b-869b-0608e8825bdf",
+        "projectId": "8c885447-8623-4a25-980f-eac73314e5e8",
+        "userId": "1405abb1-914d-4754-875b-df5533214bf2",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-01T10:00:00.000Z",
+        "status": "shipped",
+        "demoUrl": null,
+        "paidAt": "2026-11-24T10:00:00.000Z",
+        "shippedAt": "2026-11-28T09:57:45.000Z",
+        "refundedAt": null,
+        "createdAt": "2026-11-24T10:00:00.000Z"
+      }
+    },
+    {
+      "eventId": "c4c9c04d-bc04-4e5f-8398-436d466ebe94",
+      "kind": "refunded",
+      "at": "2026-11-28T09:57:00.000Z",
+      "user": {
+        "id": "0ec07114-decd-4862-8861-f2ebc8018623",
+        "login": "nina_abandon",
+        "name": "nina abandon",
+        "avatarUrl": "https://avatars.githubusercontent.com/nina_abandon?s=80",
+        "isSeed": false,
+        "verified": false
+      },
+      "project": {
+        "id": "da87b758-c782-4901-834e-24c4639bf672",
+        "userId": "0ec07114-decd-4862-8861-f2ebc8018623",
+        "ownerLogin": "nina_abandon",
+        "source": "github",
+        "repoFullName": "nina_abandon/hackathon-leftovers-nina",
+        "title": "hackathon-leftovers-nina",
+        "url": "https://github.com/nina_abandon/hackathon-leftovers-nina",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "One env var from production. Maybe two.",
+        "stage": "shipped",
+        "percentBuilt": 74,
+        "tags": [
+          "fixture",
+          "shipped"
+        ],
+        "stack": [
+          "rust"
+        ],
+        "pushedAt": "2026-09-11T11:42:38.399Z",
+        "stars": 21,
+        "selected": true,
+        "confession": "Life happened.",
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": null
+      },
+      "twinLabels": [
+        "both promised AI agents",
+        "parallel email digest tools"
+      ],
+      "stake": {
+        "id": "1344ecaa-84ba-40fe-8b61-35eda8df3808",
+        "projectId": "da87b758-c782-4901-834e-24c4639bf672",
+        "userId": "0ec07114-decd-4862-8861-f2ebc8018623",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-11-27T10:00:00.000Z",
+        "status": "refunded",
+        "demoUrl": null,
+        "paidAt": "2026-11-20T10:00:00.000Z",
+        "shippedAt": null,
+        "refundedAt": "2026-11-28T09:57:00.000Z",
+        "createdAt": "2026-11-20T10:00:00.000Z"
+      }
+    },
+    {
+      "eventId": "9b9f7d0c-8432-4de2-9453-dd73d69c8b90",
+      "kind": "join",
+      "at": "2026-11-28T09:56:15.000Z",
+      "user": {
+        "id": "b003b5e8-46c0-4023-b397-5f3433e9d213",
+        "login": "omar_fork",
+        "name": "omar fork",
+        "avatarUrl": "https://avatars.githubusercontent.com/omar_fork?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": null,
+      "twinLabels": [],
+      "stake": null
+    },
+    {
+      "eventId": "d3a3664c-7171-42a4-957f-fd43a56db0c1",
+      "kind": "scan_done",
+      "at": "2026-11-28T09:55:30.000Z",
+      "user": {
+        "id": "fd2dd728-0071-43d7-b388-94eb26556e61",
+        "login": "lyra_rust",
+        "name": "lyra rust",
+        "avatarUrl": "https://avatars.githubusercontent.com/lyra_rust?s=80",
+        "isSeed": false,
+        "verified": false
+      },
+      "project": null,
+      "twinLabels": [],
+      "stake": null
+    },
+    {
+      "eventId": "00f613bc-22c6-4fa6-837b-022886e78668",
+      "kind": "stake_active",
+      "at": "2026-11-28T09:54:45.000Z",
+      "user": {
+        "id": "d88304a9-6290-4c25-9638-ec069d996847",
+        "login": "cass_bin",
+        "name": "cass bin",
+        "avatarUrl": "https://avatars.githubusercontent.com/cass_bin?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": null,
+      "twinLabels": [],
+      "stake": null
+    },
+    {
+      "eventId": "f2058b03-577f-4113-b936-68846dc57dd1",
+      "kind": "shipped",
+      "at": "2026-11-28T09:54:00.000Z",
+      "user": {
+        "id": "4be32e2f-54f1-4b13-a564-84fbd8cfd319",
+        "login": "ike_demo",
+        "name": "ike demo",
+        "avatarUrl": "https://avatars.githubusercontent.com/ike_demo?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": {
+        "id": "2c256a0c-8b8b-4fa0-a532-145349954ecd",
+        "userId": "4be32e2f-54f1-4b13-a564-84fbd8cfd319",
+        "ownerLogin": "ike_demo",
+        "source": "github",
+        "repoFullName": "ike_demo/bot-halfalive-ike_",
+        "title": "bot-halfalive-ike_",
+        "url": "https://github.com/ike_demo/bot-halfalive-ike_",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "One env var from production. Maybe two.",
+        "stage": "stalled",
+        "percentBuilt": 51,
+        "tags": [
+          "fixture",
+          "stalled"
+        ],
+        "stack": [
+          "python"
+        ],
+        "pushedAt": "2026-08-26T14:39:57.652Z",
+        "stars": 18,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": null
+      },
+      "twinLabels": [
+        "dueling markdown CMS"
+      ],
+      "stake": {
+        "id": "19991152-67f0-4c8c-9741-cf5a545f2ff3",
+        "projectId": "2c256a0c-8b8b-4fa0-a532-145349954ecd",
+        "userId": "4be32e2f-54f1-4b13-a564-84fbd8cfd319",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-01T10:00:00.000Z",
+        "status": "shipped",
+        "demoUrl": null,
+        "paidAt": "2026-11-24T10:00:00.000Z",
+        "shippedAt": "2026-11-28T09:54:00.000Z",
+        "refundedAt": null,
+        "createdAt": "2026-11-24T10:00:00.000Z"
+      }
+    },
+    {
+      "eventId": "4d2223fa-d515-490a-bed7-1f9fff04a89d",
+      "kind": "refunded",
+      "at": "2026-11-28T09:53:15.000Z",
+      "user": {
+        "id": "9eefbdf9-b622-49ce-a21d-18d7b02d6864",
+        "login": "juno_mvp",
+        "name": "juno mvp",
+        "avatarUrl": "https://avatars.githubusercontent.com/juno_mvp?s=80",
+        "isSeed": false,
+        "verified": true
+      },
+      "project": null,
+      "twinLabels": [],
+      "stake": null
+    }
+  ],
+  "reviving": [
+    {
+      "stake": {
+        "id": "9e79de0d-29e3-4abf-836c-d84547532920",
+        "projectId": "8f0aaa09-277e-4c44-b9da-e2f2a76f34a0",
+        "userId": "b003b5e8-46c0-4023-b397-5f3433e9d213",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-01T02:38:30.027Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-24T02:38:30.027Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-24T02:38:30.027Z"
+      },
+      "project": {
+        "id": "8f0aaa09-277e-4c44-b9da-e2f2a76f34a0",
+        "userId": "b003b5e8-46c0-4023-b397-5f3433e9d213",
+        "ownerLogin": "omar_fork",
+        "source": "github",
+        "repoFullName": "omar_fork/cache-me-if-you-can-omar",
+        "title": "cache-me-if-you-can-omar",
+        "url": "https://github.com/omar_fork/cache-me-if-you-can-omar",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "One env var from production. Maybe two.",
+        "stage": "shipped",
+        "percentBuilt": 70,
+        "tags": [
+          "fixture",
+          "shipped"
+        ],
+        "stack": [
+          "nextjs",
+          "postgres"
+        ],
+        "pushedAt": "2026-06-18T05:18:31.209Z",
+        "stars": 25,
+        "selected": true,
+        "confession": "Life happened.",
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "9e79de0d-29e3-4abf-836c-d84547532920",
+          "projectId": "8f0aaa09-277e-4c44-b9da-e2f2a76f34a0",
+          "userId": "b003b5e8-46c0-4023-b397-5f3433e9d213",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-01T02:38:30.027Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-24T02:38:30.027Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-24T02:38:30.027Z"
+        }
+      },
+      "user": {
+        "id": "b003b5e8-46c0-4023-b397-5f3433e9d213",
+        "login": "omar_fork",
+        "name": "omar fork",
+        "avatarUrl": "https://avatars.githubusercontent.com/omar_fork?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    },
+    {
+      "stake": {
+        "id": "f23265eb-d78f-4860-a9b1-7c5dd2759df5",
+        "projectId": "4d985d4a-1747-4e5a-a44b-dc2693b784b4",
+        "userId": "d902a668-f16e-453d-9613-a0a5f22861c5",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-03T02:51:52.002Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-26T02:51:52.002Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-26T02:51:52.002Z"
+      },
+      "project": {
+        "id": "4d985d4a-1747-4e5a-a44b-dc2693b784b4",
+        "userId": "d902a668-f16e-453d-9613-a0a5f22861c5",
+        "ownerLogin": "sage_cli",
+        "source": "github",
+        "repoFullName": "sage_cli/readme-pending-sage",
+        "title": "readme-pending-sage",
+        "url": "https://github.com/sage_cli/readme-pending-sage",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Twin energy: same itch, different stack.",
+        "stage": "stalled",
+        "percentBuilt": 60,
+        "tags": [
+          "fixture",
+          "stalled"
+        ],
+        "stack": [
+          "nextjs",
+          "postgres"
+        ],
+        "pushedAt": "2026-06-03T18:55:27.966Z",
+        "stars": 13,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "f23265eb-d78f-4860-a9b1-7c5dd2759df5",
+          "projectId": "4d985d4a-1747-4e5a-a44b-dc2693b784b4",
+          "userId": "d902a668-f16e-453d-9613-a0a5f22861c5",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-03T02:51:52.002Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-26T02:51:52.002Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-26T02:51:52.002Z"
+        }
+      },
+      "user": {
+        "id": "d902a668-f16e-453d-9613-a0a5f22861c5",
+        "login": "sage_cli",
+        "name": "sage cli",
+        "avatarUrl": "https://avatars.githubusercontent.com/sage_cli?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    },
+    {
+      "stake": {
+        "id": "6391a2e3-1f8f-41a9-9bab-46f0e853d8ba",
+        "projectId": "f34404e3-5957-442c-83f8-68419b6febe2",
+        "userId": "cede95dc-89b0-402c-91b7-043bc05f0561",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-04T08:45:34.533Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-27T08:45:34.533Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-27T08:45:34.533Z"
+      },
+      "project": {
+        "id": "f34404e3-5957-442c-83f8-68419b6febe2",
+        "userId": "cede95dc-89b0-402c-91b7-043bc05f0561",
+        "ownerLogin": "quinn_edit",
+        "source": "github",
+        "repoFullName": "quinn_edit/mvp-never-quin",
+        "title": "mvp-never-quin",
+        "url": "https://github.com/quinn_edit/mvp-never-quin",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Classic hackathon hangover project.",
+        "stage": "mvp",
+        "percentBuilt": 42,
+        "tags": [
+          "fixture",
+          "mvp"
+        ],
+        "stack": [
+          "typescript"
+        ],
+        "pushedAt": "2026-05-19T22:53:01.879Z",
+        "stars": 30,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "6391a2e3-1f8f-41a9-9bab-46f0e853d8ba",
+          "projectId": "f34404e3-5957-442c-83f8-68419b6febe2",
+          "userId": "cede95dc-89b0-402c-91b7-043bc05f0561",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-04T08:45:34.533Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-27T08:45:34.533Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-27T08:45:34.533Z"
+        }
+      },
+      "user": {
+        "id": "cede95dc-89b0-402c-91b7-043bc05f0561",
+        "login": "quinn_edit",
+        "name": "quinn edit",
+        "avatarUrl": "https://avatars.githubusercontent.com/quinn_edit?s=80",
+        "isSeed": false,
+        "verified": false
+      }
+    },
+    {
+      "stake": {
+        "id": "7f8eff1b-fc94-45c5-a544-174173c8446a",
+        "projectId": "97072476-fe51-48d9-af9d-dbe4faa17720",
+        "userId": "80cca413-702f-47e4-b105-ce9b2e743d22",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-04T16:15:43.449Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-27T16:15:43.449Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-27T16:15:43.449Z"
+      },
+      "project": {
+        "id": "97072476-fe51-48d9-af9d-dbe4faa17720",
+        "userId": "80cca413-702f-47e4-b105-ce9b2e743d22",
+        "ownerLogin": "luna_shard",
+        "source": "github",
+        "repoFullName": "luna_shard/readme-pending-luna",
+        "title": "readme-pending-luna",
+        "url": "https://github.com/luna_shard/readme-pending-luna",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Twin energy: same itch, different stack.",
+        "stage": "idea",
+        "percentBuilt": 58,
+        "tags": [
+          "fixture",
+          "idea"
+        ],
+        "stack": [
+          "typescript"
+        ],
+        "pushedAt": "2026-05-25T14:44:23.418Z",
+        "stars": 13,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "7f8eff1b-fc94-45c5-a544-174173c8446a",
+          "projectId": "97072476-fe51-48d9-af9d-dbe4faa17720",
+          "userId": "80cca413-702f-47e4-b105-ce9b2e743d22",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-04T16:15:43.449Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-27T16:15:43.449Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-27T16:15:43.449Z"
+        }
+      },
+      "user": {
+        "id": "80cca413-702f-47e4-b105-ce9b2e743d22",
+        "login": "luna_shard",
+        "name": "luna shard",
+        "avatarUrl": "https://avatars.githubusercontent.com/luna_shard?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    },
+    {
+      "stake": {
+        "id": "f22a6fe1-2818-4f92-86e9-b86848170d21",
+        "projectId": "17ee27eb-f0eb-44a8-b1bc-25adc0f3ebf5",
+        "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-05T15:44:46.258Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-28T15:44:46.258Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-28T15:44:46.258Z"
+      },
+      "project": {
+        "id": "17ee27eb-f0eb-44a8-b1bc-25adc0f3ebf5",
+        "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "ownerLogin": "greta_sql",
+        "source": "github",
+        "repoFullName": "greta_sql/ghostcommit-gret",
+        "title": "ghostcommit-gret",
+        "url": "https://github.com/greta_sql/ghostcommit-gret",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "One env var from production. Maybe two.",
+        "stage": "shipped",
+        "percentBuilt": 10,
+        "tags": [
+          "fixture",
+          "shipped"
+        ],
+        "stack": [
+          "python"
+        ],
+        "pushedAt": "2026-06-16T05:12:56.875Z",
+        "stars": 13,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "f22a6fe1-2818-4f92-86e9-b86848170d21",
+          "projectId": "17ee27eb-f0eb-44a8-b1bc-25adc0f3ebf5",
+          "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-05T15:44:46.258Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-28T15:44:46.258Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-28T15:44:46.258Z"
+        }
+      },
+      "user": {
+        "id": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "login": "greta_sql",
+        "name": "greta sql",
+        "avatarUrl": "https://avatars.githubusercontent.com/greta_sql?s=80",
+        "isSeed": false,
+        "verified": false
+      }
+    },
+    {
+      "stake": {
+        "id": "f60cad59-882a-4513-88b8-e40e737f7225",
+        "projectId": "1b583bea-3217-4f1c-9130-b2b27432a706",
+        "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-06T20:35:02.352Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-29T20:35:02.352Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-29T20:35:02.352Z"
+      },
+      "project": {
+        "id": "1b583bea-3217-4f1c-9130-b2b27432a706",
+        "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "ownerLogin": "greta_sql",
+        "source": "github",
+        "repoFullName": "greta_sql/unmerged-dreams-gret",
+        "title": "unmerged-dreams-gret",
+        "url": "https://github.com/greta_sql/unmerged-dreams-gret",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Architecture blog in repo form.",
+        "stage": "idea",
+        "percentBuilt": 76,
+        "tags": [
+          "fixture",
+          "idea"
+        ],
+        "stack": [
+          "rust"
+        ],
+        "pushedAt": "2026-08-02T15:33:56.542Z",
+        "stars": 6,
+        "selected": true,
+        "confession": "Life happened.",
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "f60cad59-882a-4513-88b8-e40e737f7225",
+          "projectId": "1b583bea-3217-4f1c-9130-b2b27432a706",
+          "userId": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-06T20:35:02.352Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-29T20:35:02.352Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-29T20:35:02.352Z"
+        }
+      },
+      "user": {
+        "id": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
+        "login": "greta_sql",
+        "name": "greta sql",
+        "avatarUrl": "https://avatars.githubusercontent.com/greta_sql?s=80",
+        "isSeed": false,
+        "verified": false
+      }
+    },
+    {
+      "stake": {
+        "id": "4cb91b83-b0ec-4328-a932-83befc4bb89c",
+        "projectId": "1c741201-80cb-4074-9401-abccc67aeaf2",
+        "userId": "3751be02-0766-4415-bae2-a58da6e0bfc9",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-07T01:48:16.948Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-30T01:48:16.948Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-30T01:48:16.948Z"
+      },
+      "project": {
+        "id": "1c741201-80cb-4074-9401-abccc67aeaf2",
+        "userId": "3751be02-0766-4415-bae2-a58da6e0bfc9",
+        "ownerLogin": "cole_mesh",
+        "source": "github",
+        "repoFullName": null,
+        "title": "hackathon-leftovers-cole",
+        "url": "https://github.com/cole_mesh/hackathon-leftovers-cole",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Tests exist; author does not.",
+        "stage": "mvp",
+        "percentBuilt": 62,
+        "tags": [
+          "fixture",
+          "mvp"
+        ],
+        "stack": [
+          "nextjs",
+          "postgres"
+        ],
+        "pushedAt": "2026-11-17T15:57:47.673Z",
+        "stars": 23,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "4cb91b83-b0ec-4328-a932-83befc4bb89c",
+          "projectId": "1c741201-80cb-4074-9401-abccc67aeaf2",
+          "userId": "3751be02-0766-4415-bae2-a58da6e0bfc9",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-07T01:48:16.948Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-30T01:48:16.948Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-30T01:48:16.948Z"
+        }
+      },
+      "user": {
+        "id": "3751be02-0766-4415-bae2-a58da6e0bfc9",
+        "login": "cole_mesh",
+        "name": "cole mesh",
+        "avatarUrl": "https://avatars.githubusercontent.com/cole_mesh?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    },
+    {
+      "stake": {
+        "id": "79bbe095-e3a0-4b15-806a-ae994f018e46",
+        "projectId": "f2245972-625a-4fd8-bcda-474d4d9a0a26",
+        "userId": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-07T11:19:56.745Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-11-30T11:19:56.745Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-11-30T11:19:56.745Z"
+      },
+      "project": {
+        "id": "f2245972-625a-4fd8-bcda-474d4d9a0a26",
+        "userId": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+        "ownerLogin": "petra_wip",
+        "source": "github",
+        "repoFullName": "petra_wip/sidequest-api-petr",
+        "title": "sidequest-api-petr",
+        "url": "https://github.com/petra_wip/sidequest-api-petr",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Could ship in a weekend with shame.",
+        "stage": "mvp",
+        "percentBuilt": 36,
+        "tags": [
+          "fixture",
+          "mvp"
+        ],
+        "stack": [
+          "typescript"
+        ],
+        "pushedAt": "2026-10-15T05:42:07.064Z",
+        "stars": 39,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "79bbe095-e3a0-4b15-806a-ae994f018e46",
+          "projectId": "f2245972-625a-4fd8-bcda-474d4d9a0a26",
+          "userId": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-07T11:19:56.745Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-11-30T11:19:56.745Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-11-30T11:19:56.745Z"
+        }
+      },
+      "user": {
+        "id": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
+        "login": "petra_wip",
+        "name": "petra wip",
+        "avatarUrl": "https://avatars.githubusercontent.com/petra_wip?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    },
+    {
+      "stake": {
+        "id": "4693339b-6b09-4701-abcd-5ecdd6e3925a",
+        "projectId": "7e0ef9b8-8664-47be-88d6-3c6d24de47ec",
+        "userId": "305fdbc5-013b-4327-ad87-ce0cf239702e",
+        "amountCents": 500,
+        "deadlineDays": 7,
+        "deadlineAt": "2026-12-09T16:16:49.960Z",
+        "status": "active",
+        "demoUrl": null,
+        "paidAt": "2026-12-02T16:16:49.960Z",
+        "shippedAt": null,
+        "refundedAt": null,
+        "createdAt": "2026-12-02T16:16:49.960Z"
+      },
+      "project": {
+        "id": "7e0ef9b8-8664-47be-88d6-3c6d24de47ec",
+        "userId": "305fdbc5-013b-4327-ad87-ce0cf239702e",
+        "ownerLogin": "suki_rate",
+        "source": "github",
+        "repoFullName": null,
+        "title": "queue-theory-suki",
+        "url": "https://github.com/suki_rate/queue-theory-suki",
+        "purpose": "Fixture project for Halfbuilt wall demo.",
+        "oneLiner": "Finishing line is visible from git log.",
+        "stage": "idea",
+        "percentBuilt": 71,
+        "tags": [
+          "fixture",
+          "idea"
+        ],
+        "stack": [
+          "typescript"
+        ],
+        "pushedAt": "2026-09-17T08:32:59.185Z",
+        "stars": 11,
+        "selected": true,
+        "confession": null,
+        "scanStatus": "reviewed",
+        "isSeed": false,
+        "activeStake": {
+          "id": "4693339b-6b09-4701-abcd-5ecdd6e3925a",
+          "projectId": "7e0ef9b8-8664-47be-88d6-3c6d24de47ec",
+          "userId": "305fdbc5-013b-4327-ad87-ce0cf239702e",
+          "amountCents": 500,
+          "deadlineDays": 7,
+          "deadlineAt": "2026-12-09T16:16:49.960Z",
+          "status": "active",
+          "demoUrl": null,
+          "paidAt": "2026-12-02T16:16:49.960Z",
+          "shippedAt": null,
+          "refundedAt": null,
+          "createdAt": "2026-12-02T16:16:49.960Z"
+        }
+      },
+      "user": {
+        "id": "305fdbc5-013b-4327-ad87-ce0cf239702e",
+        "login": "suki_rate",
+        "name": "suki rate",
+        "avatarUrl": "https://avatars.githubusercontent.com/suki_rate?s=80",
+        "isSeed": false,
+        "verified": true
+      }
+    }
+  ]
+}
