@@ -287,6 +287,12 @@ export type SendMeetupMessageRequest = z.infer<typeof SendMeetupMessageRequest>;
 
 // ── POST /webhooks/mollie ── (API host, form-encoded `id=tr_...`) → 200 always after idempotent update
 
+// ── GET /api/room ── public headcount
+export const RoomCountResponse = z.object({
+  users: z.number().int().nonnegative(),
+});
+export type RoomCountResponse = z.infer<typeof RoomCountResponse>;
+
 // ── GET /health ── { ok: true }
 export const HealthResponse = z.object({ ok: z.literal(true) });
 export type HealthResponse = z.infer<typeof HealthResponse>;

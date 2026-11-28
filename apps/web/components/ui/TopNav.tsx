@@ -4,6 +4,7 @@ import type { UserPublic } from "@halfbuilt/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/ui/NotificationBell";
+import { RoomCount } from "@/components/ui/RoomCount";
 
 type TopNavProps = {
   user?: UserPublic | null;
@@ -57,6 +58,12 @@ export function TopNav({ user, onLogout, minimal = false }: TopNavProps) {
       ) : (
         <span className="text-sm text-muted">Join</span>
       )}
+
+      {!minimal ? (
+        <span className="top-nav-count">
+          <RoomCount />
+        </span>
+      ) : null}
 
       {user ? (
         <div className="top-nav-user">

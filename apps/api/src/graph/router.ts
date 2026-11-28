@@ -23,6 +23,7 @@ import {
 import {
   GraphQuery,
   GraphResponse,
+  RoomCountResponse,
   WallQuery,
   WallResponse,
   type EventKind,
@@ -46,6 +47,11 @@ let graphCache: GraphCache | null = null;
 let graphInflight: Promise<GraphPayload> | null = null;
 
 export const graphRouter = Router();
+
+graphRouter.get("/room", async (_req, res) => {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(users);
+  send(res, RoomCountResponse, { users: asInt(row?.n) });
+});
 
 graphRouter.get("/graph", async (req, res) => {
   // `focus` is a client hint for which node to center. The payload is the full graph.

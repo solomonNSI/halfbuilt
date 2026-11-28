@@ -14,6 +14,7 @@ import {
   PlanCheckoutResponse,
   ProjectDetailResponse,
   RescanResponse,
+  RoomCountResponse,
   ScanStatusResponse,
   ShipStakeResponse,
   StakeDetailResponse,
@@ -80,6 +81,7 @@ export const api = {
   removeVenue: (id: string) => request(VenuesResponse, `/api/me/venues/${id}`, { method: "DELETE" }),
   connectChatgpt: (body: ConnectChatgptRequest) =>
     request(ConnectChatgptResponse, "/api/me/chatgpt", { method: "POST", body: json(body) }),
+  room: () => request(RoomCountResponse, "/api/room"),
   graph: (focus?: string) => request(GraphResponse, `/api/graph${focus ? `?focus=${focus}` : ""}`),
   wall: (since?: string) => request(WallResponse, `/api/wall${since ? `?since=${encodeURIComponent(since)}` : ""}`),
   project: (id: string) => request(ProjectDetailResponse, `/api/projects/${id}`),

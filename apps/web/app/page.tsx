@@ -2,6 +2,7 @@ import { LandingForm } from "@/components/join/LandingForm";
 import { LandingHero } from "@/components/join/LandingHero";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Kicker } from "@/components/ui/Kicker";
+import { RoomCount } from "@/components/ui/RoomCount";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
       </header>
 
       <LandingHero />
+      <RoomCount className="font-mono text-xs text-muted" />
 
       <div className="sk-terminal">
         <div className="panel-head">

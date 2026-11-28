@@ -365,6 +365,19 @@ body {
   text-underline-offset: 4px;
 }
 
+.top-nav-count {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.top-nav-count + .top-nav-user {
+  margin-left: 12px;
+}
+
 .top-nav-user {
   display: flex;
   align-items: center;
