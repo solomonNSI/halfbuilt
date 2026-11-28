@@ -186,6 +186,9 @@ export const StakeDetailResponse = z.object({
   twinsAtStake: z.array(TwinAtStake).optional(),
   /** Missed stakes: who took the €5 (null = room pot). */
   forfeitTo: UserPublic.nullable().optional(),
+  /** Active stakes: GitHub shows a push after payment (null = unpushed project / unknown). */
+  pushDetected: z.boolean().nullable().optional(),
+  pushedAt: z.string().datetime({ offset: true }).nullable().optional(),
 });
 export type StakeDetailResponse = z.infer<typeof StakeDetailResponse>;
 

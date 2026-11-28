@@ -230,7 +230,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     startedAt: job.startedAt ?? new Date(),
     progress: 0,
     error: null,
-    message: "Fetching repos…",
+    message: "Reading public READMEs…",
   });
 
   const repos = await listOwnedRepos(user.githubLogin);
@@ -239,7 +239,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     total,
     processed: 0,
     progress: total === 0 ? 30 : 0,
-    message: total === 0 ? "No recent repos" : `Reading ${total} READMEs…`,
+    message: total === 0 ? "No recent public repos" : `Reading ${total} public READMEs…`,
   });
 
   const snapshots = await fetchRepoFacts(repos, async (done, repoTotal) => {
@@ -247,7 +247,7 @@ async function executeScan(job: ScanJob): Promise<void> {
       processed: done,
       total: repoTotal,
       progress: repoTotal === 0 ? 30 : clampProgress((done / repoTotal) * 30),
-      message: `Reading ${repoTotal} READMEs…`,
+      message: done < repoTotal ? `Reading ${repoTotal} public READMEs…` : "Checking last pushes and metadata…",
     });
   });
 
@@ -257,7 +257,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     progress: 30,
     processed: snapshots.length,
     total: snapshots.length,
-    message: "Reviewing projects…",
+    message: "OpenAI Reviewer grading halfbuilts…",
   });
 
   const reviewed = { processed: snapshots.length, total: snapshots.length };
@@ -270,7 +270,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     await updateJob(job.id, {
       progress,
       ...(p.total > 0 ? { processed: p.processed, total: p.total } : {}),
-      message: p.message,
+      message: p.total > 0 && p.processed < p.total ? `OpenAI Reviewer grading halfbuilts… ${p.processed}/${p.total}` : "Matching your twins…",
     });
   });
 
@@ -279,7 +279,7 @@ async function executeScan(job: ScanJob): Promise<void> {
     progress: 100,
     processed: reviewed.processed,
     total: reviewed.total,
-    message: "Done",
+    message: "Grading complete.",
     error: null,
     finishedAt: new Date(),
   });
