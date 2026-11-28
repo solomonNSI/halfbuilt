@@ -5,12 +5,14 @@ import { README_MAX_CHARS, SEED_GITHUB_LOGIN, SEED_REPO_COUNT } from "@halfbuilt
 /**
  * Idempotent seed of real public GitHub repos. No invented projects.
  *
- *   sops exec-env secrets/dev.enc.yaml 'HALFBUILT_LLM_STUB=1 pnpm seed'
- *   sops exec-env secrets/dev.enc.yaml 'HALFBUILT_LLM_STUB=1 pnpm seed -- --demo-users login1,login2'
+ *   pnpm seed
+ *   pnpm seed -- --repos repo-a,repo-b,...
+ *   pnpm seed -- --demo-users login1,login2
  */
 
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const README_POOL = 40;
+const SEED_CANDIDATE_COUNT = 12;
 const BOILERPLATE = [
   /bootstrapped with [`']create-next-app[`']/i,
   /bootstrapped with \[Create React App]/i,
@@ -67,11 +69,15 @@ async function main(): Promise<void> {
   if (!token) throw new Error("GITHUB_TOKEN is not set");
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
 
+  const seedRepos = parseReposArg();
   const demos = parseDemoUsers().filter((login) => login.toLowerCase() !== SEED_GITHUB_LOGIN.toLowerCase());
-  console.log(`seeding ${SEED_GITHUB_LOGIN} (seed)${demos.length > 0 ? ` + demo users: ${demos.join(", ")}` : ""}`);
+  const seedNote = seedRepos ? ` repos=${seedRepos.join(",")}` : ` up to ${SEED_CANDIDATE_COUNT} candidates`;
+  console.log(
+    `seeding ${SEED_GITHUB_LOGIN} (seed${seedNote})${demos.length > 0 ? ` + demo users: ${demos.join(", ")}` : ""}`,
+  );
 
   const userIds: string[] = [];
-  userIds.push(await importUser(SEED_GITHUB_LOGIN, token, true));
+  userIds.push(await importUser(SEED_GITHUB_LOGIN, token, true, seedRepos));
   for (const login of demos) {
     userIds.push(await importUser(login, token, false));
   }
@@ -81,17 +87,31 @@ async function main(): Promise<void> {
   await printSummary(userIds);
 }
 
-async function importUser(login: string, token: string, isSeed: boolean): Promise<string> {
+async function importUser(
+  login: string,
+  token: string,
+  isSeed: boolean,
+  seedRepoNames: string[] | null = null,
+): Promise<string> {
   assertLogin(login);
   console.log(`\nimporting ${login}${isSeed ? " (seed)" : ""}`);
   const profile = await fetchUser(login, token);
   const userId = await upsertUser(profile, isSeed);
-  const chosen = await pickHalfbuiltRepos(profile.login, token, SEED_REPO_COUNT);
+
+  const chosen =
+    isSeed && seedRepoNames
+      ? await pickReposByNames(profile.login, seedRepoNames, token)
+      : await pickHalfbuiltRepos(
+          profile.login,
+          token,
+          isSeed ? SEED_CANDIDATE_COUNT : SEED_REPO_COUNT,
+        );
   if (chosen.length === 0) {
     throw new Error(`No public non-fork repos with a real README for ${profile.login}`);
   }
-  console.log(`  ${chosen.length} repos with a real README`);
+  console.log(`  ${chosen.length} repos queued for review`);
 
+  const queuedFullNames = chosen.map((repo) => repo.fullName);
   for (const repo of chosen) {
     const commits90d = await countCommits(repo.fullName, token);
     await upsertProject(userId, repo, commits90d);
@@ -103,16 +123,63 @@ async function importUser(login: string, token: string, isSeed: boolean): Promis
   });
 
   if (isSeed) {
-    const fullNames = chosen.map((repo) => repo.fullName);
-    await db.update(projects).set({ selected: false }).where(eq(projects.userId, userId));
-    await db
-      .update(projects)
-      .set({ selected: true })
-      .where(and(eq(projects.userId, userId), inArray(projects.repoFullName, fullNames)));
-    console.log(`  marked ${chosen.length} seed repos selected`);
+    await selectSeedProjects(userId, queuedFullNames);
   }
 
   return userId;
+}
+
+async function selectSeedProjects(userId: string, candidateFullNames: string[]): Promise<void> {
+  await db.update(projects).set({ selected: false }).where(eq(projects.userId, userId));
+
+  const reviewed = await db
+    .select({
+      id: projects.id,
+      repoFullName: projects.repoFullName,
+      score: projects.halfbuiltScore,
+      scanStatus: projects.scanStatus,
+    })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.userId, userId),
+        eq(projects.scanStatus, "reviewed"),
+        inArray(projects.repoFullName, candidateFullNames),
+      ),
+    );
+
+  reviewed.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.id.localeCompare(b.id));
+  const picked = reviewed.slice(0, SEED_REPO_COUNT);
+
+  if (picked.length === 0) {
+    console.warn("  warning: no seed repos passed review (all skipped or failed)");
+  } else if (picked.length < SEED_REPO_COUNT) {
+    console.warn(
+      `  warning: only ${picked.length}/${SEED_REPO_COUNT} seed repos passed review (skipped repos are not selected)`,
+    );
+  }
+
+  const skippedInBatch = await db
+    .select({ repoFullName: projects.repoFullName, scanStatus: projects.scanStatus })
+    .from(projects)
+    .where(and(eq(projects.userId, userId), inArray(projects.repoFullName, candidateFullNames)));
+  for (const row of skippedInBatch) {
+    if (row.scanStatus === "skipped") {
+      console.log(`  skipped (not selected): ${row.repoFullName}`);
+    }
+  }
+
+  if (picked.length > 0) {
+    await db
+      .update(projects)
+      .set({ selected: true })
+      .where(inArray(projects.id, picked.map((row) => row.id)));
+  }
+
+  console.log(`  selected seed repos (${picked.length}/${SEED_REPO_COUNT}):`);
+  for (const row of picked) {
+    console.log(`    ${row.repoFullName}  score=${row.score ?? "-"}`);
+  }
 }
 
 function parseDemoUsers(): string[] {
@@ -142,6 +209,40 @@ function parseDemoUsers(): string[] {
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(login);
+  }
+  return unique;
+}
+
+function parseReposArg(): string[] | null {
+  const args = process.argv.slice(2);
+  const values: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (!arg) continue;
+    if (arg === "--repos") {
+      const next = args[i + 1];
+      if (next && !next.startsWith("--")) values.push(next);
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("--repos=")) values.push(arg.slice("--repos=".length));
+  }
+  if (values.length === 0) return null;
+
+  const names = values
+    .flatMap((value) => value.split(","))
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  if (names.length === 0) throw new Error("--repos requires at least one repo name");
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const name of names) {
+    if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`Not a GitHub repo name: ${name}`);
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(name);
   }
   return unique;
 }
@@ -179,6 +280,32 @@ async function listPublicRepos(login: string, token: string): Promise<GhRepo[]> 
     if (name === login.toLowerCase() || name === ".github") return false;
     return true;
   });
+}
+
+async function pickReposByNames(login: string, names: string[], token: string): Promise<ChosenRepo[]> {
+  const chosen: ChosenRepo[] = [];
+  for (const name of names) {
+    const repo = await fetchOwnedRepo(login, name, token);
+    const readme = await fetchReadme(repo.full_name, token);
+    if (!readme) throw new Error(`No README for ${repo.full_name}`);
+    chosen.push(toChosen(repo, readme.sha, readme.text.slice(0, README_MAX_CHARS)));
+  }
+  return chosen;
+}
+
+async function fetchOwnedRepo(login: string, name: string, token: string): Promise<GhRepo> {
+  const res = await ghFetch(`/repos/${encodeURIComponent(login)}/${encodeURIComponent(name)}`, token);
+  if (res.status === 404) throw new Error(`GitHub repo not found: ${login}/${name}`);
+  if (!res.ok) throw new Error(`GitHub ${res.status} for repo ${login}/${name}`);
+  const repo = (await res.json()) as GhRepo & { owner?: { login?: string } };
+  if (repo.private) throw new Error(`Repo is private: ${login}/${name}`);
+  if (repo.fork) throw new Error(`Repo is a fork: ${login}/${name}`);
+  const ownerLogin = repo.owner?.login;
+  if (!ownerLogin || ownerLogin.toLowerCase() !== login.toLowerCase()) {
+    throw new Error(`Repo is not owned by ${login}: ${login}/${name}`);
+  }
+  if (!repo.full_name || repo.size <= 0) throw new Error(`Repo has no content: ${login}/${name}`);
+  return repo;
 }
 
 async function pickHalfbuiltRepos(login: string, token: string, count: number): Promise<ChosenRepo[]> {
