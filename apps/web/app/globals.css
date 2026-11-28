@@ -378,6 +378,10 @@ sakuga-radio {
 sakuga-input {
   width: 100%;
   --sk-input-width: 100%;
+  --sk-card: #0b0d0b;
+  --sk-ink: #f0f1e9;
+  --sk-dim: #767e6c;
+  --sk-bw: 1px;
 }
 
 sakuga-button {
