@@ -21,33 +21,34 @@ Expected health JSON: `{ "ok": true }`.
 
 Maps to **P0** user stories. Use a GitHub account with a few **public, non-fork** repos and at least one push in the last three years.
 
-1. **Join** — Open https://halfbuilt.solomon.wtf → enter your GitHub username → submit.  
+1. **Join** — Open https://halfbuilt.solomon.wtf → enter your GitHub username → submit.
+
    **Expect:** Redirect into scan UI; progress advances; completes in ~20s with Reviewer messaging.
+2. **Scan result** — When status is `done`, open **Your twins** (`/me`).
 
-2. **Scan result** — When status is `done`, open **Your twins** (`/me`).  
    **Expect:** Six projects pre-selected (up to seven); purposes and one-liners; twins list non-empty if others are on the graph (seed `@solomonNSI` helps).
+3. **Tweak graph** — Deselect one project, select another (stay at ≤3); optional confession on one project.
 
-3. **Tweak graph** — Deselect one project, select another (stay at ≤3); optional confession on one project.  
    **Expect:** PATCH succeeds; twins refresh; selecting an 8th returns conflict in UI/API.
+4. **Project page** — Click a project → `/p/[id]`.
 
-4. **Project page** — Click a project → `/p/[id]`.  
    **Expect:** Public summary and twins; full finishing report **hidden** until staked.
+5. **Stake gate** — Choose **Stake to revive** on a project without OAuth.
 
-5. **Stake gate** — Choose **Stake to revive** on a project without OAuth.  
    **Expect:** Prompt to prove GitHub identity → OAuth → return to stake flow.
+6. **Mollie checkout** — Pick **7** or **14** days → pay **€5** on Mollie **test** checkout.
 
-6. **Mollie checkout** — Pick **7** or **14** days → pay **€5** on Mollie **test** checkout.  
    **Test card (credit card):** e.g. `4543 4740 0224 9996` or `5555 5555 5555 4444`, any future expiry, any CVC.  
-   If the test UI asks for outcome, choose **Paid** (Failed/Canceled exercise US-09 negatives).  
-   Only **card** + **Klarna** are enabled on the test profile.  
-   **Expect:** Return URL; `/stake/[id]` polls until `active`; **full Reviewer report** visible.
+    If the test UI asks for outcome, choose **Paid** (Failed/Canceled exercise US-09 negatives).  
+    Only **card** + **Klarna** are enabled on the test profile.  
+    **Expect:** Return URL; `/stake/[id]` polls until `active`; **full Reviewer report** visible.
+7. **Wall** — Open `/wall` in another tab.
 
-7. **Wall** — Open `/wall` in another tab.  
-   **Expect:** Spotlight for stake; project under **reviving** with countdown; **real builders** excludes seed label.
+   **2**
+8. **Ship + refund** — On the stake page, submit a **demo URL** that returns HTTP < 400 (e.g. `https://halfbuilt.solomon.wtf`).
 
-8. **Ship + refund** — On the stake page, submit a **demo URL** that returns HTTP &lt; 400 (e.g. `https://halfbuilt.solomon.wtf`).  
    **For a GitHub repo project:** push a commit **after** payment (or use an **unpushed** project to skip push check).  
-   **Expect:** Ship checks `newPush` + `demoUrlOk` pass → status `shipped` then `refunded`; wall shows **refunded** event.
+    **Expect:** Ship checks `newPush` + `demoUrlOk` pass → status `shipped` then `refunded`; wall shows **refunded** event.
 
 ---
 
@@ -168,7 +169,7 @@ Copy OAuth callback for local: `http://localhost:3000/auth/github/callback` — 
 
 ## 7. Troubleshooting
 
-**Payment stuck on `pending`**
+**Payment stuck on** `pending`
 
 - Mollie webhooks cannot hit `localhost`. On production, webhooks use `https://halfbuiltapi.solomon.wtf/webhooks/mollie`.
 - The stake page **polls** `GET /api/stakes/:id`, which calls `applyPaymentStatus` — you do not have to rely on redirect alone.
@@ -190,7 +191,7 @@ Replace `<server>` with the host you deploy to (from `scripts/deploy.sh` / your 
 **Mollie / OpenAI setup**
 
 - [MOLLIE_SETUP.md](./MOLLIE_SETUP.md) — test keys, webhook URL, refunds  
-- [OPENAI_SETUP.md](./OPENAI_SETUP.md) — models, stub mode, quota behavior  
+- [OPENAI_SETUP.md](./OPENAI_SETUP.md) — models, stub mode, quota behavior
 
 **Graph empty on first join**
 
