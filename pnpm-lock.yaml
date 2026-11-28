@@ -166,6 +166,15 @@ importers:
 
   .:
     devDependencies:
+      '@halfbuilt/ai':
+        specifier: workspace:*
+        version: link:packages/ai
+      '@halfbuilt/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@halfbuilt/shared':
+        specifier: workspace:*
+        version: link:packages/shared
       turbo:
         specifier: ^2.11.13
         version: 2.11.13

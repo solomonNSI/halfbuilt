@@ -13,6 +13,9 @@
     "dev:secrets": "SOPS_AGE_KEY_FILE=${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt} sops exec-env secrets/dev.enc.yaml 'pnpm dev'"
   },
   "devDependencies": {
+    "@halfbuilt/ai": "workspace:*",
+    "@halfbuilt/db": "workspace:*",
+    "@halfbuilt/shared": "workspace:*",
     "turbo": "^2.11.13",
     "typescript": "~5.9.3"
   }
