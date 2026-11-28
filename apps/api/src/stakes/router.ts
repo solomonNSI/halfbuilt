@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { and, db, eq, payments, projects, stakes, type Stake } from "@halfbuilt/db";
+import { and, db, desc, eq, payments, projects, stakes, type Stake } from "@halfbuilt/db";
 import {
   CreateStakeRequest,
   CreateStakeResponse,
+  ShipChecks,
   ShipStakeRequest,
   ShipStakeResponse,
   STAKE_AMOUNT_CENTS,
@@ -13,7 +14,15 @@ import { recordEvent } from "../lib/events";
 import { conflict, HttpError, notFound, parse, send } from "../lib/http";
 import { projectSummariesByIds, toProjectReport, toStakeSummary } from "../lib/serialize";
 import { currentUser, requireUser, requireVerified } from "../lib/session";
-import { applyPaymentStatus, createStakePayment, publicMollieError, refundStakePayment } from "../payments/mollie";
+import {
+  applyPaymentStatus,
+  confirmStakeRefunded,
+  createStakePayment,
+  paymentIsReusable,
+  publicMollieError,
+  readPayment,
+  refundStakePayment,
+} from "../payments/mollie";
 import { evaluateShipChecks, shipCheckMessage } from "./checks";
 
 const REPORT_STATUSES = new Set<Stake["status"]>(["active", "shipped", "refunded", "missed"]);
@@ -25,6 +34,105 @@ async function ownStake(userId: string, id: string): Promise<Stake> {
   const stake = rows[0];
   if (!stake || stake.userId !== userId) throw notFound("Stake");
   return stake;
+}
+
+function storedChecks(stake: Stake): ShipChecks {
+  const raw = stake.shipCheck;
+  if (typeof raw === "object" && raw !== null && "newPush" in raw && "demoUrlOk" in raw) {
+    const checks = raw as { newPush?: unknown; demoUrlOk?: unknown };
+    if (typeof checks.newPush === "boolean" && typeof checks.demoUrlOk === "boolean") {
+      return { newPush: checks.newPush, demoUrlOk: checks.demoUrlOk };
+    }
+  }
+  return { newPush: true, demoUrlOk: true };
+}
+
+async function reloadStake(id: string): Promise<Stake | null> {
+  const rows = await db.select().from(stakes).where(eq(stakes.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
+async function failPending(stakeId: string): Promise<void> {
+  await db
+    .update(stakes)
+    .set({ status: "failed" })
+    .where(and(eq(stakes.id, stakeId), eq(stakes.status, "pending")));
+}
+
+/** Newest open checkout for this user+project, or null after dead pendings are marked failed. */
+async function reusablePending(userId: string, projectId: string): Promise<{ stake: Stake; checkoutUrl: string } | null> {
+  const pending = await db
+    .select()
+    .from(stakes)
+    .where(and(eq(stakes.userId, userId), eq(stakes.projectId, projectId), eq(stakes.status, "pending")))
+    .orderBy(desc(stakes.createdAt));
+
+  let reusable: { stake: Stake; checkoutUrl: string } | null = null;
+  for (const row of pending) {
+    if (!row.molliePaymentId) {
+      await failPending(row.id);
+      continue;
+    }
+    try {
+      await applyPaymentStatus(row.molliePaymentId);
+    } catch (err) {
+      throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+    }
+    const fresh = await reloadStake(row.id);
+    if (!fresh || fresh.status !== "pending") {
+      if (fresh?.status === "active") throw conflict("Already reviving");
+      continue;
+    }
+    let live: { status: string; checkoutUrl: string | null } | null;
+    try {
+      live = await readPayment(fresh.molliePaymentId ?? row.molliePaymentId);
+    } catch (err) {
+      throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+    }
+    if (!live) {
+      await failPending(fresh.id);
+      continue;
+    }
+    if (paymentIsReusable(live.status)) {
+      if (live.checkoutUrl) {
+        if (!reusable) reusable = { stake: fresh, checkoutUrl: live.checkoutUrl };
+        continue;
+      }
+      if (reusable) continue;
+      if (live.status === "open") {
+        throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", "Mollie did not return a checkout URL");
+      }
+      throw conflict("Payment is still processing");
+    }
+    if (live.status === "paid") {
+      if (!reusable) throw conflict("Already reviving");
+      continue;
+    }
+    await failPending(fresh.id);
+  }
+  return reusable;
+}
+
+async function settleRefund(stake: Stake): Promise<{ refundId: string | null; stake: Stake }> {
+  let refundId: string | null = null;
+  if (!stake.molliePaymentId) {
+    console.error(`ship ${stake.id}: no mollie payment id, skipping refund`);
+  } else {
+    try {
+      refundId = await refundStakePayment(stake.molliePaymentId, stake.amountCents);
+    } catch (err) {
+      console.error(`mollie refund failed for stake ${stake.id}:`, publicMollieError(err));
+      try {
+        await applyPaymentStatus(stake.molliePaymentId);
+      } catch (syncErr) {
+        console.error(`refund sync failed for stake ${stake.id}:`, publicMollieError(syncErr));
+      }
+    }
+  }
+
+  if (refundId) await confirmStakeRefunded(stake, refundId);
+  const fresh = (await reloadStake(stake.id)) ?? stake;
+  return { refundId: fresh.mollieRefundId ?? refundId, stake: fresh };
 }
 
 stakesRouter.post("/", requireVerified, async (req, res) => {
@@ -41,6 +149,15 @@ stakesRouter.post("/", requireVerified, async (req, res) => {
     .where(and(eq(stakes.projectId, project.id), eq(stakes.status, "active")))
     .limit(1);
   if (active.length > 0) throw conflict("Already reviving");
+
+  const existing = await reusablePending(user.id, project.id);
+  if (existing) {
+    send(res, CreateStakeResponse, {
+      stake: toStakeSummary(existing.stake),
+      checkoutUrl: existing.checkoutUrl,
+    });
+    return;
+  }
 
   const provisionalDeadline = new Date(Date.now() + body.deadlineDays * 86_400_000);
   const inserted = await db
@@ -96,7 +213,10 @@ stakesRouter.get("/:id", requireUser, async (req, res) => {
   const id = Uuid.parse(req.params.id);
   let stake = await ownStake(user.id, id);
 
-  if (stake.status === "pending" && stake.molliePaymentId) {
+  const needsSync =
+    stake.molliePaymentId &&
+    (stake.status === "pending" || (stake.status === "shipped" && !stake.mollieRefundId));
+  if (needsSync && stake.molliePaymentId) {
     try {
       await applyPaymentStatus(stake.molliePaymentId);
     } catch (err) {
@@ -127,8 +247,19 @@ stakesRouter.get("/:id", requireUser, async (req, res) => {
 stakesRouter.post("/:id/ship", requireUser, async (req, res) => {
   const user = currentUser(res);
   const id = Uuid.parse(req.params.id);
-  const body = parse(ShipStakeRequest, req.body);
   const stake = await ownStake(user.id, id);
+
+  if (stake.status === "shipped" && !stake.mollieRefundId) {
+    const settled = await settleRefund(stake);
+    send(res, ShipStakeResponse, {
+      stake: toStakeSummary(settled.stake),
+      checks: storedChecks(stake),
+      refundId: settled.refundId,
+    });
+    return;
+  }
+
+  const body = parse(ShipStakeRequest, req.body);
   if (stake.status !== "active") throw conflict("Stake is not active");
 
   const projectRows = await db.select().from(projects).where(eq(projects.id, stake.projectId)).limit(1);
@@ -162,31 +293,10 @@ stakesRouter.post("/:id/ship", requireUser, async (req, res) => {
 
   await recordEvent("shipped", shipped.userId, { projectId: shipped.projectId, stakeId: shipped.id });
 
-  let refundId: string | null = null;
-  if (!shipped.molliePaymentId) {
-    console.error(`ship ${shipped.id}: no mollie payment id, skipping refund`);
-  } else {
-    try {
-      refundId = await refundStakePayment(shipped.molliePaymentId, shipped.amountCents);
-    } catch (err) {
-      console.error(`mollie refund failed for stake ${shipped.id}:`, publicMollieError(err));
-    }
-  }
-
-  if (refundId) {
-    const refundedAt = new Date();
-    await db
-      .update(stakes)
-      .set({ status: "refunded", mollieRefundId: refundId, refundedAt })
-      .where(eq(stakes.id, shipped.id));
-    await recordEvent("refunded", shipped.userId, { projectId: shipped.projectId, stakeId: shipped.id });
-  }
-
-  const freshRows = await db.select().from(stakes).where(eq(stakes.id, shipped.id)).limit(1);
-  const fresh = freshRows[0] ?? shipped;
+  const settled = await settleRefund(shipped);
   send(res, ShipStakeResponse, {
-    stake: toStakeSummary(fresh),
+    stake: toStakeSummary(settled.stake),
     checks,
-    refundId,
+    refundId: settled.refundId,
   });
 });

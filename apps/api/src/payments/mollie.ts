@@ -86,6 +86,7 @@ type PaymentSnapshot = {
   id: string;
   status: string;
   amount: { currency: string; value: string };
+  amountRefunded?: { currency: string; value: string };
   description: string;
   metadata: unknown;
   paidAt?: string;
@@ -95,6 +96,8 @@ type PaymentSnapshot = {
   getCheckoutUrl?: () => string | null;
   _links?: { checkout?: { href?: string } };
 };
+
+const REUSABLE_PAYMENT_STATUSES = new Set(["open", "pending", "authorized"]);
 
 function paymentRaw(payment: PaymentSnapshot): Record<string, unknown> {
   return {
@@ -113,6 +116,39 @@ function paymentRaw(payment: PaymentSnapshot): Record<string, unknown> {
 function checkoutUrlOf(payment: PaymentSnapshot): string | null {
   const fromHelper = payment.getCheckoutUrl?.() ?? null;
   return fromHelper ?? payment._links?.checkout?.href ?? null;
+}
+
+function isFullyRefunded(payment: PaymentSnapshot): boolean {
+  const total = centsFromMollieValue(payment.amount.value);
+  if (total <= 0 || !payment.amountRefunded) return false;
+  return centsFromMollieValue(payment.amountRefunded.value) >= total;
+}
+
+async function existingRefundId(paymentId: string): Promise<string | null> {
+  try {
+    const page = await getMollie().paymentRefunds.page({ paymentId });
+    return page[0]?.id ?? null;
+  } catch (err) {
+    console.error(`refund lookup failed for ${paymentId}:`, publicMollieError(err));
+    return null;
+  }
+}
+
+/** `shipped` → `refunded` once. A null refund id still flips the status when Mollie already shows a full refund. */
+export async function confirmStakeRefunded(stake: Stake, refundId: string | null): Promise<boolean> {
+  const updated = await db
+    .update(stakes)
+    .set({
+      status: "refunded",
+      refundedAt: new Date(),
+      ...(refundId ? { mollieRefundId: refundId } : {}),
+    })
+    .where(and(eq(stakes.id, stake.id), eq(stakes.status, "shipped")))
+    .returning({ id: stakes.id });
+  if (updated.length === 0) return false;
+  console.log(`stake ${stake.id} refunded`);
+  await recordEvent("refunded", stake.userId, { projectId: stake.projectId, stakeId: stake.id });
+  return true;
 }
 
 export type CreatedStakePayment = {
@@ -180,9 +216,28 @@ async function findStakeForPayment(molliePaymentId: string, metadata: unknown): 
   return byMeta[0] ?? null;
 }
 
+/** Live Mollie status plus checkout URL. Null when Mollie has no such payment. */
+export async function readPayment(
+  molliePaymentId: string,
+): Promise<{ status: string; checkoutUrl: string | null } | null> {
+  let payment: PaymentSnapshot;
+  try {
+    payment = await getMollie().payments.get(molliePaymentId);
+  } catch (err) {
+    if (mollieStatusCode(err) === 404) return null;
+    throw err;
+  }
+  return { status: payment.status, checkoutUrl: checkoutUrlOf(payment) };
+}
+
+export function paymentIsReusable(status: string): boolean {
+  return REUSABLE_PAYMENT_STATUSES.has(status);
+}
+
 /**
  * Fetch a Mollie payment and apply it to the linked stake.
  * Idempotent: paid only promotes `pending` → `active`; failed/canceled/expired only fail a `pending` stake.
+ * A payment Mollie has fully refunded promotes `shipped` → `refunded`.
  * Unknown Mollie ids are logged and ignored (webhook still returns 200).
  */
 export async function applyPaymentStatus(molliePaymentId: string): Promise<void> {
@@ -226,6 +281,14 @@ export async function applyPaymentStatus(molliePaymentId: string): Promise<void>
         updatedAt: new Date(),
       },
     });
+
+  if (isFullyRefunded(payment)) {
+    if (stake.status === "shipped") {
+      const refundId = stake.mollieRefundId ?? (await existingRefundId(payment.id));
+      await confirmStakeRefunded(stake, refundId);
+    }
+    return;
+  }
 
   if (payment.status === "paid") {
     const paidAt = payment.paidAt ? new Date(payment.paidAt) : new Date();
