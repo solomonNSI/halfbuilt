@@ -7,7 +7,7 @@ import { WallHUD } from "./WallHUD";
 import { motionAllowed, paintSakugaPitch, playEnter, playGogo, playLeave, playSoftImpact, sakugaReady } from "./fx";
 import "./wallShow.css";
 import { useSpotlight } from "./useSpotlight";
-import { useWallFeed } from "./useWallFeed";
+import { emptyGraph, useWallFeed } from "./useWallFeed";
 
 const HalfbuiltGraph = dynamic(
   () => import("@/components/graph/HalfbuiltGraph").then((m) => m.HalfbuiltGraph),
@@ -18,11 +18,17 @@ type Pt = { x: number; y: number };
 
 function spotlightKey(view: SpotlightView): string {
   if (view.type === "event") return view.item.eventId;
+  if (view.type === "empty") return "empty";
+  if (view.type === "seed") return `seed:${view.nodeId}`;
   return `reviving:${view.login}:${view.deadlineAt}`;
 }
 
+function isQuiet(view: SpotlightView): boolean {
+  return view.type === "empty" || view.type === "seed";
+}
+
 function enterWord(view: SpotlightView): "don" | "pon" | "kachi" | null {
-  if (view.type === "reviving") return null;
+  if (view.type !== "event") return null;
   switch (view.item.kind) {
     case "stake_active":
     case "shipped":
@@ -44,6 +50,7 @@ function enterWord(view: SpotlightView): "don" | "pon" | "kachi" | null {
 
 function showsGogo(view: SpotlightView): boolean {
   if (view.type === "reviving") return true;
+  if (view.type !== "event") return false;
   return view.item.kind === "stake_active" || Boolean(view.item.project?.activeStake);
 }
 
@@ -54,8 +61,16 @@ function pointIn(el: HTMLElement | null, fx: number, fy: number, fallback: Pt): 
 }
 
 export function WallScreen({ useFixture }: { useFixture: boolean }) {
-  const { wall, graph, fixtureMode, takeQueuedEvent, queueVersion } = useWallFeed(useFixture);
-  const { spotlight, focusNodeId, partnerFocusId, tick } = useSpotlight(wall, graph, takeQueuedEvent, queueVersion);
+  const { wall, graph, fixtureMode, source, takeQueuedEvent, queueVersion } = useWallFeed(useFixture);
+  const { spotlight, focusNodeId, partnerFocusId, tick } = useSpotlight(
+    wall,
+    graph,
+    takeQueuedEvent,
+    queueVersion,
+    source,
+  );
+  const seedRepos = (graph?.nodes ?? []).filter((node) => node.kind === "project" && node.isSeed).length;
+  const loading = wall === null;
   const cardRef = useRef<HTMLDivElement>(null);
   const played = useRef<string | null>(null);
   const lastOrigin = useRef<Pt | null>(null);
@@ -91,6 +106,10 @@ export function WallScreen({ useFixture }: { useFixture: boolean }) {
       }
       return;
     }
+    if (isQuiet(spotlight)) {
+      played.current = `${spotlightKey(spotlight)}:${tick}`;
+      return;
+    }
     const key = `${spotlightKey(spotlight)}:${tick}`;
     if (played.current === key) return;
     if (!sakugaReady()) return;
@@ -113,7 +132,7 @@ export function WallScreen({ useFixture }: { useFixture: boolean }) {
     <main className="fixed inset-0 overflow-hidden bg-bg text-fg">
       <div className="absolute inset-0">
         <HalfbuiltGraph
-          data={graph}
+          data={graph ?? emptyGraph}
           dimmed
           spotlightNodeId={focusNodeId}
           partnerNodeId={partnerFocusId}
@@ -122,7 +141,7 @@ export function WallScreen({ useFixture }: { useFixture: boolean }) {
       </div>
       <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_70%_58%_at_50%_46%,rgba(11,13,11,0.78)_0%,rgba(11,13,11,0.3)_54%,rgba(11,13,11,0.05)_100%)]" />
       <div className="wall-grain pointer-events-none absolute inset-0 z-10" />
-      <WallHUD stats={wall.stats} fixture={fixtureMode}>
+      <WallHUD stats={wall?.stats ?? emptyGraph.stats} loading={loading} seedRepos={seedRepos} fixture={fixtureMode}>
         {spotlight ? (
           <div ref={cardRef} className="wall-card-fit">
             <SpotlightCard key={cardKey} spotlight={spotlight} />

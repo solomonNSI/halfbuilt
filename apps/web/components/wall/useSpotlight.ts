@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { GraphResponse, SpotlightItem, WallResponse } from "@halfbuilt/shared";
+import type { GraphNode, GraphResponse, SpotlightItem, WallResponse } from "@halfbuilt/shared";
+import { SEED_GITHUB_LOGIN } from "@halfbuilt/shared";
 import type { SpotlightView } from "./SpotlightCard";
+import type { FeedSource } from "./useWallFeed";
 
 const SPOTLIGHT_MS = 10_000;
 
@@ -30,7 +32,8 @@ function partnerNodeId(item: SpotlightItem): string | null {
   }
 }
 
-function twinLabelsForProject(graph: GraphResponse, projectId: string): string[] {
+function twinLabelsForProject(graph: GraphResponse | null, projectId: string): string[] {
+  if (!graph) return [];
   const pid = `p:${projectId}`;
   return graph.links
     .filter((l) => l.kind === "twin" && (l.source === pid || l.target === pid))
@@ -38,11 +41,23 @@ function twinLabelsForProject(graph: GraphResponse, projectId: string): string[]
     .filter((l): l is string => Boolean(l));
 }
 
+function seedProjects(graph: GraphResponse | null): GraphNode[] {
+  if (!graph) return [];
+  return graph.nodes.filter((node) => node.kind === "project" && node.isSeed);
+}
+
+function ownerLogin(graph: GraphResponse | null, userId: string): string {
+  const owner = graph?.nodes.find((node) => node.kind === "user" && node.userId === userId);
+  const label = owner?.label.replace(/^@/, "").trim();
+  return label || SEED_GITHUB_LOGIN;
+}
+
 export function useSpotlight(
-  wall: WallResponse,
-  graph: GraphResponse,
+  wall: WallResponse | null,
+  graph: GraphResponse | null,
   takeQueuedEvent: () => SpotlightItem | undefined,
   queueVersion: number,
+  source: FeedSource,
 ) {
   const [spotlight, setSpotlight] = useState<SpotlightView | null>(null);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
@@ -50,14 +65,30 @@ export function useSpotlight(
   const [tick, setTick] = useState(0);
   const idleRevIdx = useRef(0);
   const idleRandomIdx = useRef(0);
+  const sourceRef = useRef<FeedSource | null>(null);
+  const showNewest = useRef(true);
 
-  const idleReviving = useMemo(() => wall.reviving, [wall.reviving]);
+  const idleReviving = useMemo(() => wall?.reviving ?? [], [wall]);
   const recentEvents = useMemo(
-    () => wall.spotlight.filter((s) => s.project),
-    [wall.spotlight],
+    () => wall?.spotlight.filter((s) => s.project) ?? [],
+    [wall],
   );
 
   useEffect(() => {
+    if (!wall) {
+      setSpotlight(null);
+      setFocusNodeId(null);
+      setPartnerFocusId(null);
+      return;
+    }
+
+    if (sourceRef.current !== source) {
+      sourceRef.current = source;
+      idleRevIdx.current = 0;
+      idleRandomIdx.current = 0;
+      showNewest.current = true;
+    }
+
     let cancelled = false;
     let timer: number | undefined;
 
@@ -81,6 +112,16 @@ export function useSpotlight(
         return;
       }
 
+      if (showNewest.current) {
+        showNewest.current = false;
+        const newest = wall.spotlight[0];
+        if (newest) {
+          idleRandomIdx.current = 1;
+          show({ type: "event", item: newest }, graphNodeId(newest), partnerNodeId(newest));
+          return;
+        }
+      }
+
       if (idleReviving.length) {
         const row = idleReviving[idleRevIdx.current % idleReviving.length]!;
         idleRevIdx.current += 1;
@@ -101,6 +142,32 @@ export function useSpotlight(
         return;
       }
 
+      const roomEmpty = wall.stats.realBuilders === 0 && wall.spotlight.length === 0 && idleReviving.length === 0;
+      if (roomEmpty) {
+        const seeds = seedProjects(graph);
+        const slots = seeds.length + 1;
+        const step = idleRevIdx.current % slots;
+        idleRevIdx.current += 1;
+        if (step === 0 || seeds.length === 0) {
+          show({ type: "empty" }, null);
+          return;
+        }
+        const seed = seeds[step - 1]!;
+        show(
+          {
+            type: "seed",
+            login: ownerLogin(graph, seed.userId),
+            avatarUrl: null,
+            title: seed.label,
+            stage: seed.stage,
+            oneLiner: seed.oneLiner,
+            nodeId: seed.id,
+          },
+          seed.id,
+        );
+        return;
+      }
+
       if (recentEvents.length) {
         const item = recentEvents[idleRandomIdx.current % recentEvents.length]!;
         idleRandomIdx.current = (idleRandomIdx.current + 7) % recentEvents.length;
@@ -117,7 +184,7 @@ export function useSpotlight(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [graph, takeQueuedEvent, queueVersion, idleReviving, recentEvents]);
+  }, [graph, source, takeQueuedEvent, queueVersion, idleReviving, recentEvents, wall]);
 
   return { spotlight, focusNodeId, partnerFocusId, tick };
 }

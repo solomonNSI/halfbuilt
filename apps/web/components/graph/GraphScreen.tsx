@@ -197,9 +197,9 @@ function Legend({
         <div className="space-y-2 px-3 py-3 font-mono text-sm text-fg">
           <Row swatch={<span className="inline-block size-3.5 rounded-full border border-fg" />} label="Person" />
           <Row swatch={<Diamond color="#637052" />} label="Project" />
-          <Row swatch={<Diamond color={STAGE_FILL.idea} />} label="Idea" />
+          <Row swatch={<span className="inline-block size-3 rotate-45 border border-fg" />} label="Idea" />
           <Row swatch={<Diamond color={STAGE_FILL.mvp} />} label="Mvp" />
-          <Row swatch={<Diamond color={STAGE_FILL.stalled} />} label="Stalled" />
+          <Row swatch={<Diamond color={STAGE_FILL.stalled} dashed />} label="Stalled" />
           <Row swatch={<Diamond color={STAGE_FILL.shipped} />} label="Shipped" />
           <Row swatch={<span className="inline-block size-3.5 animate-pulse rounded-full border-2 border-accent" />} label="Reviving" />
           <Row swatch={<span className="inline-block size-3.5 rounded-full border border-dashed border-fg" />} label="Seed" />
@@ -223,8 +223,13 @@ function Row({ swatch, label }: { swatch: React.ReactNode; label: string }) {
   );
 }
 
-function Diamond({ color }: { color: string }) {
-  return <span className="inline-block size-3 rotate-45 border border-line" style={{ background: color }} />;
+function Diamond({ color, dashed = false }: { color: string; dashed?: boolean }) {
+  return (
+    <span
+      className={`inline-block size-3 rotate-45 border border-fg ${dashed ? "border-dashed" : ""}`}
+      style={{ background: color }}
+    />
+  );
 }
 
 function NodePanel({

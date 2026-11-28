@@ -26,6 +26,16 @@ const STAGE_PILL: Record<Stage, string> = {
 
 export type SpotlightView =
   | { type: "event"; item: SpotlightItem }
+  | { type: "empty" }
+  | {
+      type: "seed";
+      login: string;
+      avatarUrl: string | null;
+      title: string;
+      stage: Stage | null;
+      oneLiner: string | null;
+      nodeId: string;
+    }
   | {
       type: "reviving";
       login: string;
@@ -43,6 +53,29 @@ type SpotlightCardProps = {
 };
 
 export function SpotlightCard({ spotlight }: SpotlightCardProps) {
+  if (spotlight.type === "empty") {
+    return <EmptyRoomCard />;
+  }
+
+  if (spotlight.type === "seed") {
+    return (
+      <CardBody
+        file="seed.project"
+        tag="SEED"
+        login={spotlight.login}
+        avatarUrl={spotlight.avatarUrl}
+        kicker="SEED"
+        title={spotlight.title}
+        stage={spotlight.stage}
+        oneLiner={spotlight.oneLiner}
+        twinLabels={[]}
+        deadlineAt={null}
+        isSeed
+        quiet
+      />
+    );
+  }
+
   if (spotlight.type === "reviving") {
     return (
       <CardBody
@@ -83,6 +116,17 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
       markShipped={item.kind === "shipped"}
       isSeed={item.user.isSeed || Boolean(item.project?.isSeed)}
     />
+  );
+}
+
+function EmptyRoomCard() {
+  return (
+    <TermWindow file="room.empty" tag="IDLE" className="w-full" bodyClassName="p-8 md:p-10">
+      <p className="font-mono text-4xl leading-[1.3] text-fg md:text-5xl">
+        The wall is empty. Be the first: type your GitHub username at{" "}
+        <span className="text-accent">halfbuilt.solomon.wtf</span>
+      </p>
+    </TermWindow>
   );
 }
 
@@ -128,6 +172,7 @@ function CardBody({
   countdownLarge,
   markShipped,
   isSeed,
+  quiet,
 }: {
   file: string;
   tag: string;
@@ -142,9 +187,10 @@ function CardBody({
   countdownLarge?: boolean;
   markShipped?: boolean;
   isSeed: boolean;
+  quiet?: boolean;
 }) {
   return (
-    <TermWindow file={file} tag={tag} className="wall-slam w-full" bodyClassName="p-8 md:p-10">
+    <TermWindow file={file} tag={tag} className={quiet ? "w-full" : "wall-slam w-full"} bodyClassName="p-8 md:p-10">
       <Kicker>{kicker}</Kicker>
       <div className="mt-5 flex items-center gap-5">
         <WallAvatar src={avatarUrl} login={login} />

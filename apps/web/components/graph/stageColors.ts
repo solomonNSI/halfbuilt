@@ -1,9 +1,9 @@
 import type { Stage } from "@halfbuilt/shared";
 
 export const STAGE_FILL: Record<Stage, string> = {
-  idea: "#4f5a43",
-  mvp: "#637052",
-  stalled: "#444a3c",
+  idea: "transparent",
+  mvp: "#849859",
+  stalled: "#4f5a43",
   shipped: "#f0f1e9",
 };
 

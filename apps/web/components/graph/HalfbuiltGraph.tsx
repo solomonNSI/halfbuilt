@@ -12,7 +12,7 @@ import {
 import type { GraphLink, GraphNode, GraphResponse } from "@halfbuilt/shared";
 import ForceGraph2D from "react-force-graph-2d";
 import { playPon } from "@/components/wall/fx";
-import { COLORS, STAGE_FILL } from "./stageColors";
+import { COLORS } from "./stageColors";
 
 export type HalfbuiltGraphHandle = {
   centerOnNode: (nodeId: string | null, durationMs?: number) => void;
@@ -59,6 +59,48 @@ function paintPlain(
   ctx.textBaseline = "middle";
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
+}
+
+function paintStageDiamond(
+  ctx: CanvasRenderingContext2D,
+  node: ForceNode,
+  r: number,
+  globalScale: number,
+) {
+  if (node.x == null || node.y == null) return;
+  traceDiamond(ctx, node.x, node.y, r);
+  ctx.lineWidth = 1.6 / globalScale;
+  const stage = node.stage;
+  if (stage === null || stage === "idea") {
+    ctx.strokeStyle = COLORS.chalk;
+    ctx.stroke();
+    return;
+  }
+  if (stage === "mvp") {
+    ctx.fillStyle = COLORS.soft;
+    ctx.fill();
+    ctx.strokeStyle = COLORS.soft;
+    ctx.stroke();
+    return;
+  }
+  if (stage === "stalled") {
+    ctx.fillStyle = COLORS.dim;
+    ctx.fill();
+    ctx.setLineDash([3.5 / globalScale, 2.5 / globalScale]);
+    ctx.strokeStyle = COLORS.chalk;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
+  if (stage === "shipped") {
+    ctx.fillStyle = COLORS.chalk;
+    ctx.fill();
+    ctx.strokeStyle = COLORS.line;
+    ctx.stroke();
+    return;
+  }
+  const exhaustive: never = stage;
+  return exhaustive;
 }
 
 function traceDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
@@ -237,10 +279,8 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         }
 
         const hot = isSpot;
-        let fill: string = node.kind === "user" ? COLORS.dim : COLORS.dimLite;
-        if (!dimmed && node.kind === "project") fill = node.stage ? STAGE_FILL[node.stage] : COLORS.track;
-        if (hot) fill = COLORS.lime;
-        const stroke = hot ? COLORS.ink : node.kind === "user" ? COLORS.dimLite : COLORS.line;
+        const fill: string = hot ? COLORS.lime : COLORS.dim;
+        const stroke = hot ? COLORS.ink : COLORS.dimLite;
 
         if (node.kind === "user") {
           ctx.beginPath();
@@ -261,13 +301,15 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           ctx.lineWidth = (hot ? 2 : 1.25) / globalScale;
           ctx.strokeStyle = stroke;
           ctx.stroke();
-        } else {
+        } else if (hot) {
           traceDiamond(ctx, node.x, node.y, r);
-          ctx.fillStyle = fill;
+          ctx.fillStyle = COLORS.lime;
           ctx.fill();
-          ctx.lineWidth = (hot ? 2 : 1.25) / globalScale;
-          ctx.strokeStyle = fill === COLORS.chalk ? COLORS.line : stroke;
+          ctx.lineWidth = 2 / globalScale;
+          ctx.strokeStyle = COLORS.ink;
           ctx.stroke();
+        } else {
+          paintStageDiamond(ctx, node, r, globalScale);
         }
 
         if (node.reviving) {
@@ -292,8 +334,8 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
         if (interactive && node.x != null && node.y != null) {
           const hovered = node.id === hoverNodeId;
-          if (node.kind === "user" && (globalScale >= 1 || isSpot || hovered)) {
-            paintPlain(ctx, node.label, node.x + r + 6 / globalScale, node.y, globalScale, 13, COLORS.chalk, "left");
+          if (node.kind === "user") {
+            paintPlain(ctx, node.label, node.x + r + 6 / globalScale, node.y, globalScale, 12, COLORS.muted, "left");
           }
           if (node.kind === "project" && (globalScale > 1.6 || isSpot || hovered)) {
             paintPlain(ctx, node.label, node.x, node.y + r + 8 / globalScale, globalScale, 14, COLORS.chalk, "center");
