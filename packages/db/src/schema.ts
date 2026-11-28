@@ -30,7 +30,17 @@ export const scanJobStatusEnum = pgEnum("scan_job_status", ["queued", "running",
 export const stakeStatusEnum = pgEnum("stake_status", ["pending", "active", "shipped", "refunded", "missed", "failed"]);
 export const aiSourceEnum = pgEnum("ai_source", ["openai", "stub"]);
 export const edgeKindEnum = pgEnum("edge_kind", ["twin", "complements"]);
-export const eventKindEnum = pgEnum("event_kind", ["join", "scan_done", "stake_active", "shipped", "refunded", "missed"]);
+export const eventKindEnum = pgEnum("event_kind", [
+  "join",
+  "scan_done",
+  "stake_active",
+  "shipped",
+  "refunded",
+  "missed",
+  "meetup_accepted",
+  "building_together",
+]);
+export const meetupStatusEnum = pgEnum("meetup_status", ["requested", "accepted", "declined", "met", "building"]);
 
 export const users = pgTable(
   "users",
@@ -45,6 +55,8 @@ export const users = pgTable(
     isSeed: boolean("is_seed").notNull().default(false),
     /** Set by GitHub OAuth callback once login matches: required to stake. */
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** Set when the person joins themselves (POST /api/join or OAuth); null for seeded/imported users. */
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
     createdAt: createdAt(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -108,7 +120,10 @@ export const projects = pgTable(
     embedding: vector("embedding", { dimensions: 1536 }),
     // User choices
     selected: boolean("selected").notNull().default(false),
+    /** "Where did you stop?" */
     confession: text("confession"),
+    /** "What already works?" */
+    whatWorks: text("what_works"),
     scanStatus: projectScanStatusEnum("scan_status").notNull().default("pending"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -183,6 +198,8 @@ export const stakes = pgTable(
     mollieRefundId: text("mollie_refund_id"),
     demoUrl: text("demo_url"),
     shipCheck: jsonb("ship_check"),
+    /** Missed stakes: the twin who shipped first and takes the €5 (null = room pot). */
+    forfeitToUserId: uuid("forfeit_to_user_id").references(() => users.id, { onDelete: "set null" }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     shippedAt: timestamp("shipped_at", { withTimezone: true }),
     refundedAt: timestamp("refunded_at", { withTimezone: true }),
@@ -212,6 +229,35 @@ export const payments = pgTable(
   (t) => [index("payments_stake_idx").on(t.stakeId)],
 );
 
+/** "Meet at the wall": one request between two builders about a twin pair of projects. */
+export const meetups = pgTable(
+  "meetups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fromUserId: uuid("from_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toUserId: uuid("to_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fromProjectId: uuid("from_project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toProjectId: uuid("to_project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    status: meetupStatusEnum("status").notNull().default("requested"),
+    prompt: text("prompt").notNull(),
+    promptSource: aiSourceEnum("prompt_source").notNull(),
+    createdAt: createdAt(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    metAt: timestamp("met_at", { withTimezone: true }),
+    buildingAt: timestamp("building_at", { withTimezone: true }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("meetups_to_idx").on(t.toUserId, t.status), index("meetups_from_idx").on(t.fromUserId, t.status)],
+);
+
 /** Feed for the /wall spotlight. */
 export const events = pgTable(
   "events",
@@ -223,6 +269,7 @@ export const events = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
     stakeId: uuid("stake_id").references(() => stakes.id, { onDelete: "cascade" }),
+    meetupId: uuid("meetup_id").references(() => meetups.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
   (t) => [index("events_created_idx").on(t.createdAt)],
@@ -240,3 +287,5 @@ export type Stake = typeof stakes.$inferSelect;
 export type NewStake = typeof stakes.$inferInsert;
 export type Payment = typeof payments.$inferSelect;
 export type Event = typeof events.$inferSelect;
+export type Meetup = typeof meetups.$inferSelect;
+export type NewMeetup = typeof meetups.$inferInsert;

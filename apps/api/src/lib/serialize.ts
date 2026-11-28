@@ -28,6 +28,7 @@ export function toUserPublic(u: User): UserPublic {
     avatarUrl: u.avatarUrl,
     isSeed: u.isSeed,
     verified: u.verifiedAt !== null,
+    inRoom: u.joinedAt !== null,
   };
 }
 
@@ -45,6 +46,7 @@ export function toStakeSummary(s: Stake): StakeSummary {
     shippedAt: iso(s.shippedAt),
     refundedAt: iso(s.refundedAt),
     createdAt: s.createdAt.toISOString(),
+    forfeitToUserId: s.forfeitToUserId,
   };
 }
 
@@ -67,6 +69,7 @@ export function toProjectSummary(p: Project, owner: User, activeStake: Stake | n
     stars: p.stars,
     selected: p.selected,
     confession: p.confession,
+    whatWorks: p.whatWorks,
     scanStatus: p.scanStatus,
     isSeed: owner.isSeed,
     activeStake: activeStake ? toStakeSummary(activeStake) : null,

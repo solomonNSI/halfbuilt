@@ -5,7 +5,9 @@
     "projects": 107,
     "reviving": 9,
     "shipped": 17,
-    "potCents": 5746
+    "potCents": 5746,
+    "meetups": 0,
+    "buildingTogether": 0
   },
   "spotlight": [
     {
@@ -18,14 +20,16 @@
         "name": "maya kites",
         "avatarUrl": "https://avatars.githubusercontent.com/maya_kites?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": null,
       "twinLabels": [
         "same todo app shape",
         "dueling link shorteners"
       ],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "c96bc920-585d-4042-a32e-6e27a312b5fa",
@@ -37,7 +41,8 @@
         "name": "devon stall",
         "avatarUrl": "https://avatars.githubusercontent.com/devon_stall?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": {
         "id": "4bf3ff61-fbd3-4680-b17b-5c0e199ce23b",
@@ -64,12 +69,14 @@
         "confession": null,
         "scanStatus": "reviewed",
         "isSeed": false,
-        "activeStake": null
+        "activeStake": null,
+        "whatWorks": null
       },
       "twinLabels": [
         "matching recipe scrapers"
       ],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "0d9c18fb-d365-4e1b-9115-c24d7a584475",
@@ -81,7 +88,8 @@
         "name": "petra wip",
         "avatarUrl": "https://avatars.githubusercontent.com/petra_wip?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": {
         "id": "dfa7c866-2172-4e66-9da8-3f6735720761",
@@ -109,10 +117,12 @@
         "confession": null,
         "scanStatus": "reviewed",
         "isSeed": false,
-        "activeStake": null
+        "activeStake": null,
+        "whatWorks": null
       },
       "twinLabels": [],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "1f538c87-c3bd-468a-9db8-c559243165b0",
@@ -124,7 +134,8 @@
         "name": "rico half",
         "avatarUrl": "https://avatars.githubusercontent.com/rico_half?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": {
         "id": "8c885447-8623-4a25-980f-eac73314e5e8",
@@ -151,7 +162,8 @@
         "confession": null,
         "scanStatus": "reviewed",
         "isSeed": false,
-        "activeStake": null
+        "activeStake": null,
+        "whatWorks": null
       },
       "twinLabels": [
         "same todo app shape",
@@ -170,7 +182,8 @@
         "shippedAt": "2026-11-28T09:57:45.000Z",
         "refundedAt": null,
         "createdAt": "2026-11-24T10:00:00.000Z"
-      }
+      },
+      "meetup": null
     },
     {
       "eventId": "c4c9c04d-bc04-4e5f-8398-436d466ebe94",
@@ -182,7 +195,8 @@
         "name": "nina abandon",
         "avatarUrl": "https://avatars.githubusercontent.com/nina_abandon?s=80",
         "isSeed": false,
-        "verified": false
+        "verified": false,
+        "inRoom": true
       },
       "project": {
         "id": "da87b758-c782-4901-834e-24c4639bf672",
@@ -209,7 +223,8 @@
         "confession": "Life happened.",
         "scanStatus": "reviewed",
         "isSeed": false,
-        "activeStake": null
+        "activeStake": null,
+        "whatWorks": null
       },
       "twinLabels": [
         "both promised AI agents",
@@ -228,7 +243,8 @@
         "shippedAt": null,
         "refundedAt": "2026-11-28T09:57:00.000Z",
         "createdAt": "2026-11-20T10:00:00.000Z"
-      }
+      },
+      "meetup": null
     },
     {
       "eventId": "9b9f7d0c-8432-4de2-9453-dd73d69c8b90",
@@ -240,11 +256,13 @@
         "name": "omar fork",
         "avatarUrl": "https://avatars.githubusercontent.com/omar_fork?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": null,
       "twinLabels": [],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "d3a3664c-7171-42a4-957f-fd43a56db0c1",
@@ -256,11 +274,13 @@
         "name": "lyra rust",
         "avatarUrl": "https://avatars.githubusercontent.com/lyra_rust?s=80",
         "isSeed": false,
-        "verified": false
+        "verified": false,
+        "inRoom": true
       },
       "project": null,
       "twinLabels": [],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "00f613bc-22c6-4fa6-837b-022886e78668",
@@ -272,11 +292,13 @@
         "name": "cass bin",
         "avatarUrl": "https://avatars.githubusercontent.com/cass_bin?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": null,
       "twinLabels": [],
-      "stake": null
+      "stake": null,
+      "meetup": null
     },
     {
       "eventId": "f2058b03-577f-4113-b936-68846dc57dd1",
@@ -288,7 +310,8 @@
         "name": "ike demo",
         "avatarUrl": "https://avatars.githubusercontent.com/ike_demo?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": {
         "id": "2c256a0c-8b8b-4fa0-a532-145349954ecd",
@@ -315,7 +338,8 @@
         "confession": null,
         "scanStatus": "reviewed",
         "isSeed": false,
-        "activeStake": null
+        "activeStake": null,
+        "whatWorks": null
       },
       "twinLabels": [
         "dueling markdown CMS"
@@ -333,7 +357,8 @@
         "shippedAt": "2026-11-28T09:54:00.000Z",
         "refundedAt": null,
         "createdAt": "2026-11-24T10:00:00.000Z"
-      }
+      },
+      "meetup": null
     },
     {
       "eventId": "4d2223fa-d515-490a-bed7-1f9fff04a89d",
@@ -345,11 +370,13 @@
         "name": "juno mvp",
         "avatarUrl": "https://avatars.githubusercontent.com/juno_mvp?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       },
       "project": null,
       "twinLabels": [],
-      "stake": null
+      "stake": null,
+      "meetup": null
     }
   ],
   "reviving": [
@@ -407,7 +434,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-24T02:38:30.027Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "b003b5e8-46c0-4023-b397-5f3433e9d213",
@@ -415,7 +443,8 @@
         "name": "omar fork",
         "avatarUrl": "https://avatars.githubusercontent.com/omar_fork?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     },
     {
@@ -472,7 +501,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-26T02:51:52.002Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "d902a668-f16e-453d-9613-a0a5f22861c5",
@@ -480,7 +510,8 @@
         "name": "sage cli",
         "avatarUrl": "https://avatars.githubusercontent.com/sage_cli?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     },
     {
@@ -536,7 +567,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-27T08:45:34.533Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "cede95dc-89b0-402c-91b7-043bc05f0561",
@@ -544,7 +576,8 @@
         "name": "quinn edit",
         "avatarUrl": "https://avatars.githubusercontent.com/quinn_edit?s=80",
         "isSeed": false,
-        "verified": false
+        "verified": false,
+        "inRoom": true
       }
     },
     {
@@ -600,7 +633,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-27T16:15:43.449Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "80cca413-702f-47e4-b105-ce9b2e743d22",
@@ -608,7 +642,8 @@
         "name": "luna shard",
         "avatarUrl": "https://avatars.githubusercontent.com/luna_shard?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     },
     {
@@ -664,7 +699,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-28T15:44:46.258Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
@@ -672,7 +708,8 @@
         "name": "greta sql",
         "avatarUrl": "https://avatars.githubusercontent.com/greta_sql?s=80",
         "isSeed": false,
-        "verified": false
+        "verified": false,
+        "inRoom": true
       }
     },
     {
@@ -728,7 +765,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-29T20:35:02.352Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "563253f0-93f4-4942-9b6a-ca4d50b80a87",
@@ -736,7 +774,8 @@
         "name": "greta sql",
         "avatarUrl": "https://avatars.githubusercontent.com/greta_sql?s=80",
         "isSeed": false,
-        "verified": false
+        "verified": false,
+        "inRoom": true
       }
     },
     {
@@ -793,7 +832,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-30T01:48:16.948Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "3751be02-0766-4415-bae2-a58da6e0bfc9",
@@ -801,7 +841,8 @@
         "name": "cole mesh",
         "avatarUrl": "https://avatars.githubusercontent.com/cole_mesh?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     },
     {
@@ -857,7 +898,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-11-30T11:19:56.745Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "257d3093-ccbc-41a2-89d7-2002c714bfa1",
@@ -865,7 +907,8 @@
         "name": "petra wip",
         "avatarUrl": "https://avatars.githubusercontent.com/petra_wip?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     },
     {
@@ -921,7 +964,8 @@
           "shippedAt": null,
           "refundedAt": null,
           "createdAt": "2026-12-02T16:16:49.960Z"
-        }
+        },
+        "whatWorks": null
       },
       "user": {
         "id": "305fdbc5-013b-4327-ad87-ce0cf239702e",
@@ -929,7 +973,8 @@
         "name": "suki rate",
         "avatarUrl": "https://avatars.githubusercontent.com/suki_rate?s=80",
         "isSeed": false,
-        "verified": true
+        "verified": true,
+        "inRoom": true
       }
     }
   ]

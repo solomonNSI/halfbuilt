@@ -240,6 +240,7 @@ async function loadWall(since: string | undefined): Promise<WallPayload> {
       project,
       twinLabels: shownProjectId ? (labels.get(shownProjectId) ?? []) : [],
       stake: stake ? toStakeSummary(stake) : null,
+      meetup: null,
     });
   }
 
@@ -283,6 +284,8 @@ function resolveProjectId(
     case "shipped":
     case "refunded":
     case "missed":
+    case "meetup_accepted":
+    case "building_together":
       return null;
     default: {
       const neverKind: never = event.kind;
@@ -372,6 +375,8 @@ async function loadWallStats(): Promise<WallStats> {
     reviving,
     shipped,
     potCents,
+    meetups: 0,
+    buildingTogether: 0,
   };
 }
 

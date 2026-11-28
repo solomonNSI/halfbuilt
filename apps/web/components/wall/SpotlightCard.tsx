@@ -13,6 +13,8 @@ const KICKER: Record<SpotlightItem["kind"], string> = {
   shipped: "SPOTLIGHT / SHIPPED",
   refunded: "SPOTLIGHT / REFUNDED",
   missed: "SPOTLIGHT / MISSED",
+  meetup_accepted: "SPOTLIGHT / MEET AT THE WALL",
+  building_together: "SPOTLIGHT / BUILDING TOGETHER",
 };
 
 const STAGE_PILL: Record<Stage, string> = {

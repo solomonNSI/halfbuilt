@@ -39,13 +39,17 @@ function profileSet(profile: GhUser, verify: boolean) {
 }
 
 async function updateUser(id: string, profile: GhUser, verify: boolean): Promise<User> {
-  const rows = await db.update(users).set(profileSet(profile, verify)).where(eq(users.id, id)).returning();
+  const rows = await db
+    .update(users)
+    .set({ ...profileSet(profile, verify), joinedAt: sql`coalesce(${users.joinedAt}, now())` })
+    .where(eq(users.id, id))
+    .returning();
   const user = rows[0];
   if (!user) throw new Error("Failed to update user");
   return user;
 }
 
-/** Find-or-create by lower(login), refreshing the canonical login and profile. Does not touch isSeed. */
+/** Find-or-create by lower(login), refreshing the canonical login and profile; marks the user as joined. Does not touch isSeed. */
 export async function upsertGithubUser(profile: GhUser, opts: { verify: boolean }): Promise<User> {
   const existing = (await findByLogin(profile.login)) ?? (await findByGithubId(profile.githubId));
   if (existing) return updateUser(existing.id, profile, opts.verify);
@@ -55,6 +59,7 @@ export async function upsertGithubUser(profile: GhUser, opts: { verify: boolean 
       .values({
         ...profileSet(profile, opts.verify),
         verifiedAt: opts.verify ? new Date() : null,
+        joinedAt: new Date(),
       })
       .returning();
     const user = rows[0];

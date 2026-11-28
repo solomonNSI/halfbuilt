@@ -34,8 +34,26 @@ export type AiSource = z.infer<typeof AiSource>;
 export const EdgeKind = z.enum(["twin", "complements"]);
 export type EdgeKind = z.infer<typeof EdgeKind>;
 
-export const EventKind = z.enum(["join", "scan_done", "stake_active", "shipped", "refunded", "missed"]);
+export const EventKind = z.enum([
+  "join",
+  "scan_done",
+  "stake_active",
+  "shipped",
+  "refunded",
+  "missed",
+  "meetup_accepted",
+  "building_together",
+]);
 export type EventKind = z.infer<typeof EventKind>;
+
+export const MeetupStatus = z.enum([
+  "requested", // waiting for the other builder
+  "accepted", // both on their way to the wall
+  "declined",
+  "met", // either side confirmed they talked
+  "building", // they agreed to do something together
+]);
+export type MeetupStatus = z.infer<typeof MeetupStatus>;
 
 export const Uuid = z.string().uuid();
 
@@ -47,6 +65,8 @@ export const UserPublic = z.object({
   isSeed: z.boolean(),
   /** GitHub OAuth done: proven to own this login. Required before staking. */
   verified: z.boolean(),
+  /** Joined Halfbuilt themselves (not seeded/imported), so they can accept a meetup. */
+  inRoom: z.boolean(),
 });
 export type UserPublic = z.infer<typeof UserPublic>;
 
@@ -63,6 +83,8 @@ export const StakeSummary = z.object({
   shippedAt: z.string().datetime({ offset: true }).nullable(),
   refundedAt: z.string().datetime({ offset: true }).nullable(),
   createdAt: z.string().datetime({ offset: true }),
+  /** Missed stakes only: the twin who shipped first and takes this €5 (null = room pot). */
+  forfeitToUserId: Uuid.nullable().optional(),
 });
 export type StakeSummary = z.infer<typeof StakeSummary>;
 
@@ -86,8 +108,10 @@ export const ProjectSummary = z.object({
   stars: z.number().int(),
   /** On the graph (max 3 per user). */
   selected: z.boolean(),
-  /** "Why did it die?" (optional, user-written). */
+  /** "Where did you stop?" / why it died (optional, user-written). */
   confession: z.string().nullable(),
+  /** "What already works?" (optional, user-written). */
+  whatWorks: z.string().nullable(),
   scanStatus: ProjectScanStatus,
   isSeed: z.boolean(),
   /** Latest active/shipped stake on this project, drives "reviving" + countdown. */
@@ -174,8 +198,29 @@ export const WallStats = z.object({
   shipped: z.number().int(),
   /** Sum of missed stakes, in cents. */
   potCents: z.number().int(),
+  /** Meetups accepted, met or building. */
+  meetups: z.number().int(),
+  /** Pairs who said they're building something together. */
+  buildingTogether: z.number().int(),
 });
 export type WallStats = z.infer<typeof WallStats>;
+
+export const Meetup = z.object({
+  id: Uuid,
+  status: MeetupStatus,
+  /** Relative to the viewer: they sent it, or it's waiting for their answer. */
+  direction: z.enum(["outgoing", "incoming"]),
+  fromUser: UserPublic,
+  toUser: UserPublic,
+  fromProject: ProjectSummary,
+  toProject: ProjectSummary,
+  /** One sentence on both screens: what to talk about / try together right now. */
+  prompt: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
+  acceptedAt: z.string().datetime({ offset: true }).nullable(),
+  metAt: z.string().datetime({ offset: true }).nullable(),
+});
+export type Meetup = z.infer<typeof Meetup>;
 
 export const SpotlightItem = z.object({
   eventId: Uuid,
@@ -186,5 +231,14 @@ export const SpotlightItem = z.object({
   /** Twin labels for the project (or the user's top projects). */
   twinLabels: z.array(z.string()),
   stake: StakeSummary.nullable(),
+  /** meetup_accepted / building_together events: the pair and their prompt. */
+  meetup: z
+    .object({
+      partner: UserPublic,
+      partnerProject: ProjectSummary,
+      prompt: z.string(),
+      status: MeetupStatus,
+    })
+    .nullable(),
 });
 export type SpotlightItem = z.infer<typeof SpotlightItem>;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   GraphLink,
   GraphNode,
+  Meetup,
   ProjectReport,
   ProjectSummary,
   ScanStatus,
@@ -122,9 +123,15 @@ export type ProjectDetailResponse = z.infer<typeof ProjectDetailResponse>;
 export const PatchProjectRequest = z
   .object({
     selected: z.boolean().optional(),
+    /** "Where did you stop?" */
     confession: z.string().trim().max(280).nullable().optional(),
+    /** "What already works?" */
+    whatWorks: z.string().trim().max(280).nullable().optional(),
   })
-  .refine((v) => v.selected !== undefined || v.confession !== undefined, "Nothing to update");
+  .refine(
+    (v) => v.selected !== undefined || v.confession !== undefined || v.whatWorks !== undefined,
+    "Nothing to update",
+  );
 export type PatchProjectRequest = z.infer<typeof PatchProjectRequest>;
 /** 409 CONFLICT when selecting a 4th project. */
 export const PatchProjectResponse = ProjectSummary;
@@ -161,13 +168,31 @@ export const CreateStakeResponse = z.object({
 export type CreateStakeResponse = z.infer<typeof CreateStakeResponse>;
 
 // ── GET /api/stakes/:id ── (session, staker only) polled by /stake/[id] until status != pending
+export const TwinAtStake = z.object({
+  user: UserPublic,
+  project: ProjectSummary,
+  label: z.string(),
+  /** That twin already shipped (refunded/shipped stake on their project). */
+  shipped: z.boolean(),
+});
+export type TwinAtStake = z.infer<typeof TwinAtStake>;
+
 export const StakeDetailResponse = z.object({
   stake: StakeSummary,
   project: ProjectSummary,
   /** Present once the stake is paid (active/shipped/refunded/missed). */
   report: ProjectReport.nullable(),
+  /** Twins who take this €5 if the staker misses and they ship. */
+  twinsAtStake: z.array(TwinAtStake).optional(),
+  /** Missed stakes: who took the €5 (null = room pot). */
+  forfeitTo: UserPublic.nullable().optional(),
 });
 export type StakeDetailResponse = z.infer<typeof StakeDetailResponse>;
+
+// ── POST /api/stakes/:id/simulate-miss ── (session, staker only, stake active; test-mode demo tool)
+// Moves the deadline into the past and runs the miss/forfeit logic immediately. Returns StakeDetailResponse.
+export const SimulateMissResponse = StakeDetailResponse;
+export type SimulateMissResponse = z.infer<typeof SimulateMissResponse>;
 
 // ── POST /api/stakes/:id/ship ── (session, staker only; stake must be active)
 export const ShipStakeRequest = z.object({
@@ -188,6 +213,28 @@ export const ShipStakeResponse = z.object({
   refundId: z.string().nullable(),
 });
 export type ShipStakeResponse = z.infer<typeof ShipStakeResponse>;
+
+// ── POST /api/meetups ── (session) "Meet at the wall" with a twin. Returns the existing open meetup for the pair if any.
+// 409 CONFLICT when the other builder hasn't joined Halfbuilt themselves (theirOwner.inRoom === false).
+export const CreateMeetupRequest = z.object({
+  myProjectId: z.string().uuid(),
+  theirProjectId: z.string().uuid(),
+});
+export type CreateMeetupRequest = z.infer<typeof CreateMeetupRequest>;
+export const MeetupResponse = z.object({ meetup: Meetup });
+export type MeetupResponse = z.infer<typeof MeetupResponse>;
+
+// ── GET /api/meetups ── (session) every meetup the viewer is part of, newest first (polled every few seconds)
+export const MeetupsResponse = z.object({ meetups: z.array(Meetup) });
+export type MeetupsResponse = z.infer<typeof MeetupsResponse>;
+
+// ── POST /api/meetups/:id/respond ── (session, recipient only, status must be requested)
+export const RespondMeetupRequest = z.object({ action: z.enum(["accept", "decline"]) });
+export type RespondMeetupRequest = z.infer<typeof RespondMeetupRequest>;
+
+// ── POST /api/meetups/:id/progress ── (session, either side; accepted → met → building)
+export const ProgressMeetupRequest = z.object({ status: z.enum(["met", "building"]) });
+export type ProgressMeetupRequest = z.infer<typeof ProgressMeetupRequest>;
 
 // ── POST /webhooks/mollie ── (API host, form-encoded `id=tr_...`) → 200 always after idempotent update
 

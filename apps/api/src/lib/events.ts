@@ -5,10 +5,16 @@ import type { EventKind } from "@halfbuilt/shared";
 export async function recordEvent(
   kind: EventKind,
   userId: string,
-  refs: { projectId?: string | null; stakeId?: string | null } = {},
+  refs: { projectId?: string | null; stakeId?: string | null; meetupId?: string | null } = {},
 ): Promise<void> {
   try {
-    await db.insert(events).values({ kind, userId, projectId: refs.projectId ?? null, stakeId: refs.stakeId ?? null });
+    await db.insert(events).values({
+      kind,
+      userId,
+      projectId: refs.projectId ?? null,
+      stakeId: refs.stakeId ?? null,
+      meetupId: refs.meetupId ?? null,
+    });
   } catch (err) {
     console.error("recordEvent failed", kind, err);
   }
