@@ -1,0 +1,268 @@
+import createMollieClient, { type MollieClient } from "@mollie/api-client";
+import { and, db, eq, payments, stakes, type Stake } from "@halfbuilt/db";
+import { STAKE_AMOUNT_CENTS } from "@halfbuilt/shared";
+import { env } from "../env";
+import { recordEvent } from "../lib/events";
+import { HttpError } from "../lib/http";
+
+const FAILED_PAYMENT_STATUSES = new Set(["failed", "canceled", "expired"]);
+
+let cached: MollieClient | undefined;
+
+/** tsx/CJS interop sometimes hands us the module object instead of the factory. */
+function resolveMollieFactory(imported: unknown): (options: { apiKey: string }) => MollieClient {
+  if (typeof imported === "function") return imported as (options: { apiKey: string }) => MollieClient;
+  if (typeof imported === "object" && imported !== null) {
+    const mod = imported as { default?: unknown; createMollieClient?: unknown };
+    if (typeof mod.default === "function") return mod.default as (options: { apiKey: string }) => MollieClient;
+    if (typeof mod.createMollieClient === "function") {
+      return mod.createMollieClient as (options: { apiKey: string }) => MollieClient;
+    }
+  }
+  throw new Error("Could not load @mollie/api-client");
+}
+
+/** Test-mode Mollie client. Throws a clear error when the key is missing or not a test_ key. */
+export function getMollie(): MollieClient {
+  const key = env.MOLLIE_API_KEY?.trim();
+  if (!key) throw new Error("MOLLIE_API_KEY is not set");
+  if (!key.startsWith("test_")) {
+    throw new Error("MOLLIE_API_KEY must start with test_ (Halfbuilt is Mollie test mode only)");
+  }
+  if (!cached) {
+    process.env.MOLLIE_SUPPRESS_DEPRECATION_WARNING ??= "1";
+    const factory = resolveMollieFactory(createMollieClient);
+    cached = factory({ apiKey: key });
+  }
+  return cached;
+}
+
+export function publicMollieError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : "Mollie request failed";
+  return msg.replace(/live_[A-Za-z0-9]+/g, "live_[redacted]").replace(/test_[A-Za-z0-9]+/g, "test_[redacted]");
+}
+
+function eurosFromCents(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
+function centsFromMollieValue(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return STAKE_AMOUNT_CENTS;
+  return Math.round(parsed * 100);
+}
+
+/** Mollie rejects webhook URLs it cannot reach. Omit localhost / loopback. */
+export function publicWebhookUrl(): string | undefined {
+  try {
+    const host = new URL(env.mollieWebhookUrl).hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") return undefined;
+    return env.mollieWebhookUrl;
+  } catch {
+    return undefined;
+  }
+}
+
+function stakeDescription(title: string, deadlineDays: number): string {
+  const short = title.replace(/\s+/g, " ").trim().slice(0, 140);
+  return `Halfbuilt stake: revive ${short} in ${deadlineDays} days`;
+}
+
+function mollieStatusCode(err: unknown): number | undefined {
+  if (typeof err === "object" && err !== null && "statusCode" in err) {
+    const code = (err as { statusCode?: unknown }).statusCode;
+    return typeof code === "number" ? code : undefined;
+  }
+  return undefined;
+}
+
+function metadataStakeId(metadata: unknown): string | null {
+  if (typeof metadata !== "object" || metadata === null || !("stakeId" in metadata)) return null;
+  const stakeId = (metadata as { stakeId?: unknown }).stakeId;
+  return typeof stakeId === "string" ? stakeId : null;
+}
+
+type PaymentSnapshot = {
+  id: string;
+  status: string;
+  amount: { currency: string; value: string };
+  description: string;
+  metadata: unknown;
+  paidAt?: string;
+  createdAt: string;
+  method?: string;
+  mode?: string;
+  getCheckoutUrl?: () => string | null;
+  _links?: { checkout?: { href?: string } };
+};
+
+function paymentRaw(payment: PaymentSnapshot): Record<string, unknown> {
+  return {
+    id: payment.id,
+    status: payment.status,
+    amount: payment.amount,
+    description: payment.description,
+    metadata: payment.metadata ?? null,
+    paidAt: payment.paidAt ?? null,
+    createdAt: payment.createdAt,
+    method: payment.method ?? null,
+    mode: payment.mode ?? null,
+  };
+}
+
+function checkoutUrlOf(payment: PaymentSnapshot): string | null {
+  const fromHelper = payment.getCheckoutUrl?.() ?? null;
+  return fromHelper ?? payment._links?.checkout?.href ?? null;
+}
+
+export type CreatedStakePayment = {
+  id: string;
+  status: string;
+  checkoutUrl: string;
+  amountCents: number;
+  raw: Record<string, unknown>;
+};
+
+/** Create the €5 test payment for a pending stake. Mollie failures become 502. */
+export async function createStakePayment(input: {
+  stakeId: string;
+  userId: string;
+  projectId: string;
+  title: string;
+  deadlineDays: number;
+}): Promise<CreatedStakePayment> {
+  let mollie: MollieClient;
+  try {
+    mollie = getMollie();
+  } catch (err) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+  }
+
+  const webhookUrl = publicWebhookUrl();
+  let payment: PaymentSnapshot;
+  try {
+    payment = await mollie.payments.create({
+      amount: { currency: "EUR", value: eurosFromCents(STAKE_AMOUNT_CENTS) },
+      description: stakeDescription(input.title, input.deadlineDays),
+      redirectUrl: `${env.WEB_ORIGIN}/stake/${input.stakeId}`,
+      metadata: {
+        stakeId: input.stakeId,
+        userId: input.userId,
+        projectId: input.projectId,
+      },
+      ...(webhookUrl ? { webhookUrl } : {}),
+    });
+  } catch (err) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", publicMollieError(err));
+  }
+
+  const checkoutUrl = checkoutUrlOf(payment);
+  if (!checkoutUrl || !checkoutUrl.startsWith("http")) {
+    throw new HttpError(502, "PAYMENT_PROVIDER_ERROR", "Mollie did not return a checkout URL");
+  }
+
+  console.log(`mollie payment ${payment.id} created (${webhookUrl ? "webhook set" : "no webhook; localhost"})`);
+  return {
+    id: payment.id,
+    status: payment.status,
+    checkoutUrl,
+    amountCents: centsFromMollieValue(payment.amount.value),
+    raw: paymentRaw(payment),
+  };
+}
+
+async function findStakeForPayment(molliePaymentId: string, metadata: unknown): Promise<Stake | null> {
+  const byPayment = await db.select().from(stakes).where(eq(stakes.molliePaymentId, molliePaymentId)).limit(1);
+  if (byPayment[0]) return byPayment[0];
+  const stakeId = metadataStakeId(metadata);
+  if (!stakeId) return null;
+  const byMeta = await db.select().from(stakes).where(eq(stakes.id, stakeId)).limit(1);
+  return byMeta[0] ?? null;
+}
+
+/**
+ * Fetch a Mollie payment and apply it to the linked stake.
+ * Idempotent: paid only promotes `pending` → `active`; failed/canceled/expired only fail a `pending` stake.
+ * Unknown Mollie ids are logged and ignored (webhook still returns 200).
+ */
+export async function applyPaymentStatus(molliePaymentId: string): Promise<void> {
+  const mollie = getMollie();
+  let payment: PaymentSnapshot;
+  try {
+    payment = await mollie.payments.get(molliePaymentId);
+  } catch (err) {
+    if (mollieStatusCode(err) === 404) {
+      console.error(`mollie payment not found: ${molliePaymentId}`);
+      return;
+    }
+    throw err;
+  }
+
+  const stake = await findStakeForPayment(payment.id, payment.metadata);
+  if (!stake) {
+    console.error(`mollie payment ${payment.id} has no local stake`);
+    return;
+  }
+
+  const amountCents = centsFromMollieValue(payment.amount.value);
+  await db
+    .insert(payments)
+    .values({
+      molliePaymentId: payment.id,
+      stakeId: stake.id,
+      userId: stake.userId,
+      amountCents,
+      status: payment.status,
+      raw: paymentRaw(payment),
+    })
+    .onConflictDoUpdate({
+      target: payments.molliePaymentId,
+      set: {
+        stakeId: stake.id,
+        userId: stake.userId,
+        amountCents,
+        status: payment.status,
+        raw: paymentRaw(payment),
+        updatedAt: new Date(),
+      },
+    });
+
+  if (payment.status === "paid") {
+    const paidAt = payment.paidAt ? new Date(payment.paidAt) : new Date();
+    const deadlineAt = new Date(paidAt.getTime() + stake.deadlineDays * 86_400_000);
+    const activated = await db
+      .update(stakes)
+      .set({
+        status: "active",
+        paidAt,
+        deadlineAt,
+        molliePaymentId: stake.molliePaymentId ?? payment.id,
+      })
+      .where(and(eq(stakes.id, stake.id), eq(stakes.status, "pending")))
+      .returning({ id: stakes.id });
+    if (activated.length > 0) {
+      console.log(`stake ${stake.id} active until ${deadlineAt.toISOString()}`);
+      await recordEvent("stake_active", stake.userId, { projectId: stake.projectId, stakeId: stake.id });
+    }
+    return;
+  }
+
+  if (FAILED_PAYMENT_STATUSES.has(payment.status)) {
+    const failed = await db
+      .update(stakes)
+      .set({ status: "failed", molliePaymentId: stake.molliePaymentId ?? payment.id })
+      .where(and(eq(stakes.id, stake.id), eq(stakes.status, "pending")))
+      .returning({ id: stakes.id });
+    if (failed.length > 0) console.log(`stake ${stake.id} failed (${payment.status})`);
+  }
+}
+
+/** Full-amount refund. Throws on Mollie errors; the caller keeps the stake `shipped` and returns refundId null. */
+export async function refundStakePayment(paymentId: string, amountCents: number): Promise<string> {
+  const refund = await getMollie().paymentRefunds.create({
+    paymentId,
+    amount: { currency: "EUR", value: eurosFromCents(amountCents) },
+    description: "Halfbuilt stake refund: shipped on time",
+  });
+  return refund.id;
+}
