@@ -15,6 +15,13 @@
       "when": 1795865835604,
       "tag": "0001_thin_elektra",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795865957856,
+      "tag": "0002_brave_gamma_corps",
+      "breakpoints": true
     }
   ]
 }

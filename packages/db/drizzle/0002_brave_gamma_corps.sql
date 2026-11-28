@@ -1,0 +1,2 @@
+ALTER TABLE "stakes" ADD COLUMN "forfeit_to_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "stakes" ADD CONSTRAINT "stakes_forfeit_to_user_id_users_id_fk" FOREIGN KEY ("forfeit_to_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;

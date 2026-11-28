@@ -196,8 +196,10 @@ export const WallStats = z.object({
   projects: z.number().int(),
   reviving: z.number().int(),
   shipped: z.number().int(),
-  /** Sum of missed stakes, in cents. */
+  /** Sum of missed stakes nobody's twin claimed, in cents. */
   potCents: z.number().int(),
+  /** Sum of missed stakes claimed by a twin who shipped, in cents. */
+  toTwinsCents: z.number().int().optional(),
   /** Meetups accepted, met or building. */
   meetups: z.number().int(),
   /** Pairs who said they're building something together. */
@@ -240,5 +242,7 @@ export const SpotlightItem = z.object({
       status: MeetupStatus,
     })
     .nullable(),
+  /** "missed" events: the twin who takes the €5 (null = room pot). */
+  beneficiary: UserPublic.nullable().optional(),
 });
 export type SpotlightItem = z.infer<typeof SpotlightItem>;
