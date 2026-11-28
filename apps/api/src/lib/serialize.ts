@@ -73,6 +73,11 @@ export function toProjectSummary(p: Project, owner: User, activeStake: Stake | n
   };
 }
 
+/** projects.review is ReviewerOutput plus `deep: true` once the stake-time deep review has been stored. */
+export function isDeepReview(review: unknown): boolean {
+  return typeof review === "object" && review !== null && (review as { deep?: unknown }).deep === true;
+}
+
 /** Full Reviewer report from projects.review (null if not reviewed). Gate it on a paid stake before returning. */
 export function toProjectReport(p: Project): ProjectReport | null {
   const parsed = ReviewerOutput.safeParse(p.review);
@@ -90,6 +95,7 @@ export function toProjectReport(p: Project): ProjectReport | null {
     otherHalf: r.otherHalf,
     lookingFor: r.lookingFor,
     source: p.reviewSource ?? "stub",
+    deep: isDeepReview(p.review),
   });
 }
 

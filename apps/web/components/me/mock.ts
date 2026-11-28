@@ -309,6 +309,7 @@ export const MOCK_PROJECT_DETAIL: ProjectDetailResponse = {
     otherHalf: "A finisher who likes CLI polish and hates yak-shaving.",
     lookingFor: "finisher",
     source: "stub",
+    deep: true,
   },
 };
 

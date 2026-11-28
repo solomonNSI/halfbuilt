@@ -108,6 +108,8 @@ export const ProjectReport = z.object({
   otherHalf: z.string(),
   lookingFor: LookingFor,
   source: AiSource,
+  /** True once the stake-time deep review (OPENAI_REPORT_MODEL) has replaced the scan-time review. */
+  deep: z.boolean(),
 });
 export type ProjectReport = z.infer<typeof ProjectReport>;
 
