@@ -2,7 +2,7 @@
 
 import type { Meetup, MeResponse } from "@halfbuilt/shared";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pill } from "@/components/ui/Pill";
@@ -11,7 +11,15 @@ import { TwinRow } from "@/components/me/TwinRow";
 import { UnpushedForm } from "@/components/me/UnpushedForm";
 import { MeetupsPanel } from "@/components/me/MeetupsPanel";
 import { meetupForTwin } from "@/components/me/meetupUtils";
-import { MOCK_ME, MOCK_MEETUPS } from "@/components/me/mock";
+import { MOCK_ME } from "@/components/me/mock";
+import {
+  acquireMeetupsPoll,
+  getMeetupsSnapshot,
+  refetchMeetups,
+  removeMeetupFromStore,
+  subscribeMeetups,
+  upsertMeetupInStore,
+} from "@/components/ui/meetupsStore";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { SakugaToastHost, type SakugaToastHostHandle } from "@/components/sakuga/SakugaToastHost";
 import { Kicker } from "@/components/ui/Kicker";
@@ -73,7 +81,7 @@ export function MePageClient() {
   const [twinQuery, setTwinQuery] = useState("");
   const [toggleBusyId, setToggleBusyId] = useState<string | null>(null);
   const [skippedOpen, setSkippedOpen] = useState(false);
-  const [meetups, setMeetups] = useState<Meetup[]>(mockMode ? MOCK_MEETUPS : []);
+  const meetups = useSyncExternalStore(subscribeMeetups, getMeetupsSnapshot, () => []);
   const [meetBusyId, setMeetBusyId] = useState<string | null>(null);
   const [twinsExpanded, setTwinsExpanded] = useState(false);
   const [moreReposOpen, setMoreReposOpen] = useState(false);
@@ -114,19 +122,11 @@ export function MePageClient() {
   }, [mockMode]);
 
   const refreshMeetups = useCallback(async () => {
-    if (mockMode) {
-      setMeetups(MOCK_MEETUPS);
-      setLastUpdated(Date.now());
-      return;
-    }
-    try {
-      const res = await api.meetups();
-      setMeetups(res.meetups);
-      setLastUpdated(Date.now());
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 501) return;
-    }
-  }, [mockMode]);
+    await refetchMeetups();
+    setLastUpdated(Date.now());
+  }, []);
+
+  useEffect(() => acquireMeetupsPoll({ mock: mockMode }), [mockMode]);
 
   useEffect(() => {
     void refresh();
@@ -134,10 +134,13 @@ export function MePageClient() {
   }, [refresh, refreshMeetups]);
 
   useEffect(() => {
-    if (mockMode) return;
-    const id = window.setInterval(() => void refreshMeetups(), 4000);
-    return () => window.clearInterval(id);
-  }, [mockMode, refreshMeetups]);
+    if (!data) return;
+    if (window.location.hash !== "#meetups") return;
+    const t = window.setTimeout(() => {
+      meetupsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [data]);
 
   useEffect(() => {
     if (mockMode || !data || !shouldPoll(data)) return;
@@ -210,7 +213,7 @@ export function MePageClient() {
       { id: "me-twins", label: "Twins", count: data?.twins.length ?? 0 },
     ];
     if (visibleMeetups.length > 0) {
-      tabs.splice(0, 0, { id: "me-meetups", label: "Meetups", count: visibleMeetups.length });
+      tabs.splice(0, 0, { id: "meetups", label: "Meetups", count: visibleMeetups.length });
     }
     tabs.push({ id: "me-projects", label: "Projects", count: reviewed.length });
     return tabs;
@@ -226,7 +229,7 @@ export function MePageClient() {
     if (!data) return;
     const sections = (
       [
-        { id: "me-meetups" as const, el: meetupsSectionRef.current },
+        { id: "meetups" as const, el: meetupsSectionRef.current },
         { id: "me-twins" as const, el: twinSectionRef.current },
         { id: "me-projects" as const, el: projectsSectionRef.current },
       ] satisfies { id: MeSectionId; el: HTMLElement | null }[]
@@ -378,21 +381,21 @@ export function MePageClient() {
   }
 
   function upsertMeetup(next: Meetup) {
-    setMeetups((prev) => {
-      const rest = prev.filter((m) => m.id !== next.id);
-      return [next, ...rest];
-    });
+    upsertMeetupInStore(next);
   }
 
   async function handleMeetAccept(id: string) {
     setMeetBusyId(id);
     try {
       if (mockMode) {
-        setMeetups((prev) =>
-          prev.map((m) =>
-            m.id === id ? { ...m, status: "accepted", acceptedAt: new Date().toISOString() } : m,
-          ),
-        );
+        const current = meetups.find((m) => m.id === id);
+        if (current) {
+          upsertMeetupInStore({
+            ...current,
+            status: "accepted",
+            acceptedAt: new Date().toISOString(),
+          });
+        }
         fxSfxAt(document.querySelector("main") as HTMLElement, "don");
         return;
       }
@@ -414,11 +417,11 @@ export function MePageClient() {
     setMeetBusyId(id);
     try {
       if (mockMode) {
-        setMeetups((prev) => prev.filter((m) => m.id !== id));
+        removeMeetupFromStore(id);
         return;
       }
       const res = await api.respondMeetup(id, { action: "decline" });
-      setMeetups((prev) => prev.filter((m) => m.id !== res.meetup.id));
+      removeMeetupFromStore(res.meetup.id);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not decline meetup");
     } finally {
@@ -430,9 +433,14 @@ export function MePageClient() {
     setMeetBusyId(id);
     try {
       if (mockMode) {
-        setMeetups((prev) =>
-          prev.map((m) => (m.id === id ? { ...m, status: "met", metAt: new Date().toISOString() } : m)),
-        );
+        const current = meetups.find((m) => m.id === id);
+        if (current) {
+          upsertMeetupInStore({
+            ...current,
+            status: "met",
+            metAt: new Date().toISOString(),
+          });
+        }
         return;
       }
       const res = await api.progressMeetup(id, { status: "met" });
@@ -448,7 +456,10 @@ export function MePageClient() {
     setMeetBusyId(id);
     try {
       if (mockMode) {
-        setMeetups((prev) => prev.map((m) => (m.id === id ? { ...m, status: "building" } : m)));
+        const current = meetups.find((m) => m.id === id);
+        if (current) {
+          upsertMeetupInStore({ ...current, status: "building" });
+        }
         const main = document.querySelector("main");
         if (main) {
           fxSfxAt(main as HTMLElement, "kachi");
@@ -558,7 +569,7 @@ export function MePageClient() {
 
         {visibleMeetups.length > 0 ? (
           <section
-            id="me-meetups"
+            id="meetups"
             ref={meetupsSectionRef}
             className="scroll-mt-28 pb-10"
           >

@@ -1,6 +1,6 @@
 "use client";
 
-export type MeSectionId = "me-meetups" | "me-twins" | "me-projects";
+export type MeSectionId = "meetups" | "me-twins" | "me-projects";
 
 type Tab = { id: MeSectionId; label: string; count: number };
 

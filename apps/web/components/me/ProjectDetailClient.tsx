@@ -64,7 +64,7 @@ export function ProjectDetailClient() {
   if (!data && !error) {
     return (
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <TopNav />
+        <TopNav user={viewer} />
         <p className="text-muted">Loading project…</p>
       </main>
     );
@@ -73,7 +73,7 @@ export function ProjectDetailClient() {
   if (!data) {
     return (
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <TopNav />
+        <TopNav user={viewer} />
         <p className="text-reviving">{error}</p>
         <Link href="/me" className="sk-link mt-4 inline-block">
           ← Back to /me
@@ -92,7 +92,7 @@ export function ProjectDetailClient() {
     <>
       <SakugaScripts names={["checkbox"]} paletteBoot />
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
-        <TopNav />
+        <TopNav user={viewer} />
         <Link href={backHref} className="sk-link text-sm">
           {backLabel}
         </Link>

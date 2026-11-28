@@ -3,6 +3,7 @@
 import type { UserPublic } from "@halfbuilt/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NotificationBell } from "@/components/ui/NotificationBell";
 
 type TopNavProps = {
   user?: UserPublic | null;
@@ -59,6 +60,7 @@ export function TopNav({ user, onLogout, minimal = false }: TopNavProps) {
 
       {user ? (
         <div className="top-nav-user">
+          {!minimal ? <NotificationBell user={user} /> : null}
           <span className="hidden max-w-[7rem] truncate text-muted sm:inline">@{user.login}</span>
           {onLogout ? (
             <button type="button" className="sk-link-muted" onClick={() => onLogout()}>
