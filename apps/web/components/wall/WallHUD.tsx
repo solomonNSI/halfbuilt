@@ -79,7 +79,6 @@ export function WallHUD({
           <Stat
             label="pairs met"
             value={String(stats.meetups)}
-            lime
             pop={pop.met}
             valueRef={metRef}
             onPopEnd={() => setPop((current) => ({ ...current, met: false }))}
@@ -87,12 +86,11 @@ export function WallHUD({
           <Stat
             label="building together"
             value={String(stats.buildingTogether)}
-            lime
             pop={pop.together}
             valueRef={togetherRef}
             onPopEnd={() => setPop((current) => ({ ...current, together: false }))}
           />
-          <Stat label="reviving" value={String(stats.reviving)} lime />
+          <Stat label="reviving" value={String(stats.reviving)} />
           <Stat label="shipped" value={String(stats.shipped)} />
           <Stat label="pot" value={euros(stats.potCents)} />
         </TermWindow>
@@ -110,14 +108,12 @@ export function WallHUD({
 function Stat({
   label,
   value,
-  lime = false,
   pop = false,
   valueRef,
   onPopEnd,
 }: {
   label: string;
   value: string;
-  lime?: boolean;
   pop?: boolean;
   valueRef?: React.Ref<HTMLParagraphElement>;
   onPopEnd?: () => void;
@@ -128,7 +124,7 @@ function Stat({
       <p
         ref={valueRef}
         onAnimationEnd={onPopEnd}
-        className={`${DISPLAY} text-4xl xl:text-5xl ${lime ? "text-accent" : "text-fg"} ${pop ? "wall-squash" : ""}`}
+        className={`${DISPLAY} text-4xl text-fg xl:text-5xl ${pop ? "wall-squash" : ""}`}
       >
         {value}
       </p>

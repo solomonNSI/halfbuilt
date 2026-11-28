@@ -47,7 +47,7 @@ export function GraphScreen({ useFixture }: { useFixture: boolean }) {
       {fixtureMode ? (
         <div className="absolute left-6 top-6 z-20 border border-line bg-panel shadow-[6px_6px_0_#1b2016]">
           <div className="flex items-center gap-3 px-4 py-2">
-            <span className="size-2.5 bg-accent" aria-hidden />
+            <span className="size-2.5 bg-fg" aria-hidden />
             <span className="font-mono text-lg lowercase text-fg">graph.fixture</span>
             <span className="font-mono text-sm uppercase tracking-[0.18em] text-muted">DEMO</span>
           </div>

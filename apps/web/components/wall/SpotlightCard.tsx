@@ -18,10 +18,10 @@ const KICKER: Record<SpotlightItem["kind"], string> = {
 };
 
 const STAGE_PILL: Record<Stage, string> = {
-  idea: "border-line text-muted",
-  mvp: "border-soft text-fg",
-  stalled: "border-track text-muted",
-  shipped: "border-accent bg-accent text-[#0b0d0b]",
+  idea: "border-muted text-fg",
+  mvp: "border-muted text-fg",
+  stalled: "border-muted text-muted",
+  shipped: "border-muted text-fg",
 };
 
 export type SpotlightView =
@@ -80,6 +80,7 @@ export function SpotlightCard({ spotlight }: SpotlightCardProps) {
       twinLabels={item.twinLabels}
       deadlineAt={item.stake?.deadlineAt ?? item.project?.activeStake?.deadlineAt ?? null}
       countdownLarge={item.kind === "stake_active" || Boolean(item.project?.activeStake)}
+      markShipped={item.kind === "shipped"}
       isSeed={item.user.isSeed || Boolean(item.project?.isSeed)}
     />
   );
@@ -95,7 +96,7 @@ function MeetCard({ item }: { item: SpotlightItem }) {
       <Kicker>{together ? "BUILDING TOGETHER" : "MEET AT THE WALL"}</Kicker>
       <div className="mt-6 flex items-center justify-center gap-6">
         <WallAvatar src={item.user.avatarUrl} login={item.user.login} />
-        <span className={`${DISPLAY} text-6xl text-accent md:text-7xl`} aria-hidden>
+        <span className={`${DISPLAY} text-6xl text-fg md:text-7xl`} aria-hidden>
           ↔
         </span>
         <WallAvatar src={meetup.partner.avatarUrl} login={meetup.partner.login} />
@@ -103,10 +104,12 @@ function MeetCard({ item }: { item: SpotlightItem }) {
       <h2 className={`${DISPLAY} mt-6 text-center text-5xl text-fg md:text-7xl`}>
         @{item.user.login} × @{meetup.partner.login}
       </h2>
-      <p className="mt-4 text-center font-mono text-2xl uppercase tracking-wide text-muted">
+      <p className="mt-4 text-center font-mono text-2xl text-fg">
         {mine} · {meetup.partnerProject.title}
       </p>
-      <p className={`${DISPLAY} mt-8 text-center text-4xl leading-[0.95] text-fg md:text-6xl`}>{meetup.prompt}</p>
+      <p className="mt-8 text-center font-mono text-[2.5rem] leading-[1.3] text-accent min-[1280px]:text-5xl">
+        {meetup.prompt}
+      </p>
     </TermWindow>
   );
 }
@@ -123,6 +126,7 @@ function CardBody({
   twinLabels,
   deadlineAt,
   countdownLarge,
+  markShipped,
   isSeed,
 }: {
   file: string;
@@ -136,6 +140,7 @@ function CardBody({
   twinLabels: string[];
   deadlineAt: string | null;
   countdownLarge?: boolean;
+  markShipped?: boolean;
   isSeed: boolean;
 }) {
   return (
@@ -143,26 +148,25 @@ function CardBody({
       <Kicker>{kicker}</Kicker>
       <div className="mt-5 flex items-center gap-5">
         <WallAvatar src={avatarUrl} login={login} />
-        <p className="font-mono text-3xl text-muted">@{login}</p>
+        <p className="font-mono text-3xl text-fg">@{login}</p>
       </div>
       <h2 className={`${DISPLAY} mt-6 text-5xl text-fg md:text-7xl`}>{title}</h2>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {stage ? (
-          <span className={`border px-3 py-1 font-mono text-xl uppercase tracking-wide ${STAGE_PILL[stage]}`}>
-            {stage}
-          </span>
-        ) : (
-          <span className="border border-line px-3 py-1 font-mono text-xl uppercase tracking-wide text-muted">
-            no project
-          </span>
-        )}
-        {isSeed ? (
-          <span className="border border-dashed border-fg px-3 py-1 font-mono text-xl uppercase tracking-wide text-fg">
-            seed
+        {markShipped ? (
+          <span className="border border-muted px-3 py-1 font-mono text-xl uppercase tracking-wide text-accent">
+            SHIPPED
           </span>
         ) : null}
+        {stage && !(markShipped && stage === "shipped") ? (
+          <span className={`border px-3 py-1 font-mono text-xl ${STAGE_PILL[stage]}`}>{stage}</span>
+        ) : stage ? null : (
+          <span className="border border-muted px-3 py-1 font-mono text-xl text-muted">no project</span>
+        )}
+        {isSeed ? (
+          <span className="border border-dashed border-muted px-3 py-1 font-mono text-xl text-fg">seed</span>
+        ) : null}
         {twinLabels.map((label) => (
-          <span key={label} className="border border-line px-3 py-1 font-mono text-xl uppercase text-fg">
+          <span key={label} className="border border-muted px-3 py-1 font-mono text-xl text-fg">
             {label}
           </span>
         ))}
@@ -170,10 +174,10 @@ function CardBody({
       {oneLiner ? (
         <div className="mt-7 border border-line bg-bg px-6 py-5">
           <Kicker>REVIEWER</Kicker>
-          <p className="mt-3 font-mono text-3xl leading-snug text-fg">&ldquo;{oneLiner}&rdquo;</p>
+          <p className="mt-3 font-mono text-[2.5rem] leading-[1.3] text-fg">&ldquo;{oneLiner}&rdquo;</p>
         </div>
       ) : null}
-      {deadlineAt && countdownLarge ? (
+      {deadlineAt && countdownLarge && !markShipped ? (
         <BigCountdown deadlineAt={deadlineAt} />
       ) : deadlineAt ? (
         <DeadlineLine deadlineAt={deadlineAt} />
@@ -213,7 +217,7 @@ function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
 
 function DeadlineLine({ deadlineAt }: { deadlineAt: string }) {
   const text = useTicker(deadlineAt);
-  return <p className={`${DISPLAY} mt-6 text-4xl text-accent`}>{text}</p>;
+  return <p className={`${DISPLAY} mt-6 text-4xl text-fg`}>{text}</p>;
 }
 
 function useTicker(deadlineAt: string): string {

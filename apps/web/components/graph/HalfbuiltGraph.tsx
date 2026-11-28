@@ -206,7 +206,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           }
         }
 
-        const hot = isSpot || node.reviving;
+        const hot = isSpot;
         let fill: string = node.kind === "user" ? COLORS.dim : COLORS.dimLite;
         if (!dimmed && node.kind === "project") fill = node.stage ? STAGE_FILL[node.stage] : COLORS.track;
         if (hot) fill = COLORS.lime;
@@ -243,7 +243,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         if (node.reviving) {
           ctx.beginPath();
           ctx.arc(node.x, node.y, r + (8 + pulse * 10) / globalScale, 0, 2 * Math.PI);
-          ctx.strokeStyle = COLORS.lime;
+          ctx.strokeStyle = isSpot ? COLORS.lime : COLORS.muted;
           ctx.globalAlpha = baseAlpha * (0.35 + (1 - pulse) * 0.65);
           ctx.lineWidth = 2 / globalScale;
           ctx.stroke();
