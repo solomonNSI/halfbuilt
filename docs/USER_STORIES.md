@@ -49,13 +49,13 @@
 
 ### US-03 — Pre-select six projects on the graph (up to seven)
 
-**As a** room developer, **I want** the top three Reviewer-ranked projects pre-selected for the graph, **so that** I land on `/me` with twins already wired.
+**As a** room developer, **I want** the top six Reviewer-ranked projects pre-selected for the graph, **so that** I land on `/me` with twins already wired.
 
 **Priority:** P0
 
 **Acceptance criteria**
 
-- **Given** my first successful scan with reviewed projects, **when** linking runs, **then** up to three highest `halfbuiltScore` repos are marked `selected`.
+- **Given** my first successful scan with reviewed projects, **when** linking runs, **then** up to six highest `halfbuiltScore` repos are marked `selected`.
 - **Given** I already chose selections, **when** a rescan finishes, **then** my manual picks are not overwritten.
 
 ---
@@ -68,7 +68,7 @@
 
 **Acceptance criteria**
 
-- **Given** fewer than three selected projects, **when** I set `selected: true` on another reviewed project, **then** it joins the graph and twins re-link.
+- **Given** fewer than seven selected projects, **when** I set `selected: true` on another reviewed project, **then** it joins the graph and twins re-link.
 - **Given** seven projects already selected, **when** I select an eighth, **then** the API returns **409 CONFLICT**.
 - **Given** a selected project I own, **when** I PATCH a confession (≤280 chars), **then** it appears on the project summary and graph node.
 
@@ -95,7 +95,7 @@
 
 **Acceptance criteria**
 
-- **Given** three selected reviewed projects, **when** I open `/me`, **then** I see twins with ≤6-word labels, both projects’ purposes, and a “why talk” sentence.
+- **Given** selected reviewed projects, **when** I open `/me`, **then** I see twins with ≤6-word labels, both projects’ purposes, and a “why talk” sentence.
 - **Given** many twins, **when** I search, **then** the list filters without a full page reload.
 - **Given** embedding shortlist + Reviewer pick, **when** twins are built, **then** each selected project has **2–3** twin edges to **other people’s** selected projects (never same-owner pairs).
 
