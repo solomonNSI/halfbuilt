@@ -312,7 +312,7 @@ function NodePanel({
   const mine = viewer?.id === node.userId;
 
   return (
-    <section className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto border border-line bg-panel shadow-[6px_6px_0_#1b2016] md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:max-h-[calc(100vh-8rem)] md:w-[24rem]">
+    <section className="pointer-events-auto absolute inset-x-3 bottom-3 z-30 max-h-[70%] min-w-0 overflow-y-auto break-words border border-line bg-panel shadow-[6px_6px_0_#1b2016] md:inset-x-auto md:bottom-auto md:right-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-[22rem]">
       <header className="flex items-center gap-2 border-b border-line px-4 py-2">
         <span className="size-2 bg-fg" aria-hidden />
         <span className="font-mono text-sm lowercase text-fg">{node.kind === "project" ? "project.card" : "person.card"}</span>
@@ -371,7 +371,7 @@ function NodePanel({
             <ul className="space-y-2">
               {projects.map((project) => (
                 <li key={project.id}>
-                  <button type="button" onClick={() => onSelect(project.id)} className="text-left font-mono text-base text-fg">
+                  <button type="button" onClick={() => onSelect(project.id)} className="block w-full break-words text-left font-mono text-base text-fg">
                     {project.label}
                     {project.stage ? <span className="ml-2 text-muted">{project.stage}</span> : null}
                   </button>
