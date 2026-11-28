@@ -41,11 +41,12 @@ function usePitchPalette() {
 }
 
 /** Compact stake control rendered on /me for each of the user's projects. */
-export function StakeButton({ project }: { project: ProjectSummary }) {
+export function StakeButton({ project, verified }: { project: ProjectSummary; verified?: boolean }) {
   const [days, setDays] = useState<7 | 14>(7);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [connect, setConnect] = useState(false);
+  const needsVerify = verified === false;
+  const [connect, setConnect] = useState(needsVerify);
   const [hot, setHot] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<SakugaButtonElement>(null);
@@ -83,12 +84,23 @@ export function StakeButton({ project }: { project: ProjectSummary }) {
     if (picked) setDays(picked);
     setHot(true);
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (!picked || project.scanStatus !== "reviewed" || project.activeStake?.status === "active") return;
+    if (
+      !picked ||
+      project.scanStatus !== "reviewed" ||
+      project.activeStake?.status === "active" ||
+      verified === false
+    )
+      return;
     const key = `hb-stake-resume:${project.id}:${picked}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
     void stake(picked);
-  }, [project.id, project.scanStatus, project.activeStake?.status]);
+  }, [project.id, project.scanStatus, project.activeStake?.status, verified]);
+
+  useEffect(() => {
+    if (verified === true) setConnect(false);
+    else if (verified === false) setConnect(true);
+  }, [verified]);
 
   useEffect(() => {
     if (!connect) return;

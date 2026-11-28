@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectDetailResponse } from "@halfbuilt/shared";
+import type { ProjectDetailResponse, UserPublic } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,6 +25,22 @@ export function ProjectDetailClient() {
     mockMode && (id === MOCK_PROJECT_ID || !id) ? MOCK_PROJECT_DETAIL : null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<UserPublic | null>(null);
+
+  useEffect(() => {
+    if (mockMode) {
+      setViewer(MOCK_PROJECT_DETAIL.owner);
+      return;
+    }
+    void api
+      .me()
+      .then((me) => setViewer(me.user))
+      .catch((err: unknown) => {
+        if (err instanceof ApiRequestError && err.code === "UNAUTHENTICATED") {
+          setViewer(null);
+        }
+      });
+  }, [mockMode]);
 
   useEffect(() => {
     if (mockMode) {
@@ -67,14 +83,18 @@ export function ProjectDetailClient() {
   }
 
   const { project, owner, twins, report } = data;
+  const isOwner = viewer?.id === project.userId;
+  const meHref = mockMode ? "/me?mock=1" : "/me";
+  const backHref = isOwner ? meHref : viewer ? meHref : "/graph";
+  const backLabel = isOwner ? "← Your projects" : viewer ? "← Me" : "← Graph";
 
   return (
     <>
       <SakugaScripts names={["checkbox"]} paletteBoot />
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
         <TopNav />
-        <Link href="/me" className="sk-link text-sm">
-          ← Your projects
+        <Link href={backHref} className="sk-link text-sm">
+          {backLabel}
         </Link>
 
         <Kicker className="mt-6">/// PROJECT</Kicker>
@@ -111,7 +131,14 @@ export function ProjectDetailClient() {
             <h2 className="sk-section-head">Twins</h2>
             <div className="mt-4 flex flex-col gap-5">
               {twins.map((t, i) => (
-                <TwinRow key={t.edgeId} twin={t} index={i} />
+                <TwinRow
+                  key={t.edgeId}
+                  twin={t}
+                  index={i}
+                  mockMode={mockMode}
+                  ownerView={isOwner}
+                  focusProjectId={project.id}
+                />
               ))}
             </div>
           </section>

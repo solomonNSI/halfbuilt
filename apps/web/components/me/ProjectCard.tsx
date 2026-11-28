@@ -16,6 +16,7 @@ type ProjectCardProps = {
   onWhatWorksBlur: (id: string, whatWorks: string) => void;
   toggleBusy?: boolean;
   highlighted?: boolean;
+  verified?: boolean;
 };
 
 export function ProjectCard({
@@ -25,6 +26,7 @@ export function ProjectCard({
   onWhatWorksBlur,
   toggleBusy,
   highlighted,
+  verified,
 }: ProjectCardProps) {
   const pct = project.percentBuilt ?? 0;
   const reviving = project.activeStake?.status === "active";
@@ -103,7 +105,7 @@ export function ProjectCard({
 
       <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-3">
         <div className="sk-stake-slot">
-          <StakeButton project={project} />
+          <StakeButton project={project} verified={verified} />
         </div>
         {reviving && project.activeStake ? (
           <>

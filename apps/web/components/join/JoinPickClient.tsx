@@ -7,10 +7,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { MOCK_ME } from "@/components/me/mock";
+import { UnpushedForm } from "@/components/me/UnpushedForm";
 import { Kicker } from "@/components/ui/Kicker";
 import { TopNav } from "@/components/ui/TopNav";
 import { Pill } from "@/components/ui/Pill";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
+
+function pickSubtitle(reviewed: ProjectSummary[], selected: Record<string, boolean>): string {
+  const preselected = reviewed.filter((p) => selected[p.id]).length;
+  if (preselected === 6 && reviewed.length >= 7) {
+    return "Six are picked; room for a seventh.";
+  }
+  return "Pick up to 7 for the graph.";
+}
 
 export function JoinPickClient() {
   const router = useRouter();
@@ -27,6 +36,7 @@ export function JoinPickClient() {
     () => data?.projects.filter((p) => p.scanStatus === "reviewed") ?? [],
     [data],
   );
+  const noReviewed = data != null && reviewed.length === 0;
 
   const syncSelection = useCallback((projects: ProjectSummary[]) => {
     const map: Record<string, boolean> = {};
@@ -38,6 +48,17 @@ export function JoinPickClient() {
     initialSelected.current = init;
     setSelected(map);
   }, []);
+
+  const reloadMe = useCallback(async () => {
+    if (mockMode) {
+      setData(MOCK_ME);
+      syncSelection(MOCK_ME.projects.filter((p) => p.scanStatus === "reviewed"));
+      return;
+    }
+    const me = await api.me();
+    setData(me);
+    syncSelection(me.projects.filter((p) => p.scanStatus === "reviewed"));
+  }, [mockMode, syncSelection]);
 
   useEffect(() => {
     if (mockMode) {
@@ -64,6 +85,8 @@ export function JoinPickClient() {
     () => Object.values(selected).filter(Boolean).length,
     [selected],
   );
+
+  const meHref = mockMode ? "/me?mock=1" : "/me";
 
   function toggleProject(id: string, next: boolean) {
     setRoomMsg(null);
@@ -102,50 +125,83 @@ export function JoinPickClient() {
     }
   }
 
+  async function handleUnpushed(title: string, description: string) {
+    if (mockMode) {
+      setError("Mock mode — unpushed project not sent to API");
+      return;
+    }
+    await api.createUnpushedProject({ title, description });
+    await reloadMe();
+  }
+
+  const headline = noReviewed ? (
+    <>
+      No public repo <span className="sk-lime">ready yet.</span>
+    </>
+  ) : (
+    <>
+      Pick <span className="sk-lime">up to 7.</span>
+    </>
+  );
+
   return (
     <>
       <SakugaScripts names={["checkbox", "button"]} paletteBoot />
       <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2rem,env(safe-area-inset-top))] sm:py-14">
         <TopNav minimal />
-        <Kicker>/// STEP 2 / PICK 6–7</Kicker>
-        <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">
-          Pick <span className="sk-lime">6 or 7.</span>
-        </h1>
-        <p className="text-sm text-muted">
-          Your most halfbuilt repos go on the graph. Six are picked; room for a seventh.
-        </p>
+        <Kicker>/// STEP 2 / PICK</Kicker>
+        <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">{headline}</h1>
 
-        <div className="sk-terminal">
-          <div className="panel-head">
-            <span className="panel-head-title">
-              <span className="panel-head-dot" aria-hidden />
-              graph.seed
-            </span>
-            <span className="panel-head-tag">LOCAL</span>
-          </div>
-          <div className="panel-inner">
-            {!data && !error ? <p className="text-muted">Loading your repos…</p> : null}
-            {reviewed.length === 0 && data ? (
-              <p className="text-muted">No reviewed projects yet — try again after the scan.</p>
-            ) : null}
-            <div className="pick-list">
-              {reviewed.map((p) => (
-                <PickRow key={p.id} project={p} checked={!!selected[p.id]} onChange={(on) => toggleProject(p.id, on)} />
-              ))}
-            </div>
-            {roomMsg ? <p className="sk-error">{roomMsg}</p> : null}
+        {noReviewed ? (
+          <>
+            <p className="text-sm text-muted">
+              We couldn&apos;t find a finished-enough public repo to review.
+            </p>
+            <UnpushedForm onSubmit={handleUnpushed} />
+            <Link href={meHref} className="join-link-alt w-fit text-sm">
+              Continue to /me
+            </Link>
             {error ? <p className="sk-error">{error}</p> : null}
-            <div className="mt-4">
-              <sakuga-button type="button" disabled={busy || reviewed.length === 0} onClick={() => void handleKeep()}>
-                {busy ? "Saving…" : "Keep these"}
-              </sakuga-button>
-            </div>
-          </div>
-        </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted">{pickSubtitle(reviewed, selected)}</p>
 
-        <Link href={mockMode ? "/me?mock=1" : "/me"} className="sk-link text-sm">
-          skip →
-        </Link>
+            <div className="sk-terminal">
+              <div className="panel-head">
+                <span className="panel-head-title">
+                  <span className="panel-head-dot" aria-hidden />
+                  graph.seed
+                </span>
+                <span className="panel-head-tag">LOCAL</span>
+              </div>
+              <div className="panel-inner">
+                {!data && !error ? <p className="text-muted">Loading your repos…</p> : null}
+                <div className="pick-list">
+                  {reviewed.map((p) => (
+                    <PickRow
+                      key={p.id}
+                      project={p}
+                      checked={!!selected[p.id]}
+                      onChange={(on) => toggleProject(p.id, on)}
+                    />
+                  ))}
+                </div>
+                {roomMsg ? <p className="sk-error">{roomMsg}</p> : null}
+                {error ? <p className="sk-error">{error}</p> : null}
+                <div className="mt-4">
+                  <sakuga-button type="button" disabled={busy || reviewed.length === 0} onClick={() => void handleKeep()}>
+                    {busy ? "Saving…" : "Keep these"}
+                  </sakuga-button>
+                </div>
+              </div>
+            </div>
+
+            <Link href={meHref} className="sk-link text-sm">
+              skip →
+            </Link>
+          </>
+        )}
       </main>
     </>
   );

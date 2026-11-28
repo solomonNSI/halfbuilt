@@ -18,6 +18,8 @@ export function TwinRow({
   meetup,
   onMeetupChange,
   onMeetError,
+  ownerView = true,
+  focusProjectId,
 }: {
   twin: Twin;
   index?: number;
@@ -26,8 +28,10 @@ export function TwinRow({
   meetup?: Meetup;
   onMeetupChange?: (meetup: Meetup) => void;
   onMeetError?: (message: string) => void;
+  /** When false (e.g. /p viewed by a non-owner), hide owner CTAs and relabel sides. */
+  ownerView?: boolean;
+  focusProjectId?: string;
 }) {
-  const reviving = twin.theirs.activeStake?.status === "active";
   const stakeHref = mockMode
     ? `/me?mock=1&stake=${encodeURIComponent(twin.mine.id)}`
     : `/me?stake=${encodeURIComponent(twin.mine.id)}`;
@@ -38,6 +42,38 @@ export function TwinRow({
   const outgoingPending = meetup?.direction === "outgoing" && meetup.status === "requested";
   const incomingPending = meetup?.direction === "incoming" && meetup.status === "requested";
   const hasActiveMeet = meetup && meetup.status !== "declined" && meetup.status !== "requested";
+
+  const thisProject = (() => {
+    if (!focusProjectId) return twin.mine;
+    if (twin.mine.id === focusProjectId) return twin.mine;
+    if (twin.theirs.id === focusProjectId) return twin.theirs;
+    return twin.mine;
+  })();
+  const twinProject = thisProject.id === twin.mine.id ? twin.theirs : twin.mine;
+  const twinSideOwner =
+    thisProject.id === twin.mine.id ? twin.theirOwner : { login: twin.mine.ownerLogin, avatarUrl: null as string | null };
+
+  const leftLabel = ownerView ? "Yours" : "This project";
+  const rightLabel = ownerView ? "Theirs" : "Twin";
+  const leftProject = ownerView ? twin.mine : thisProject;
+  const rightProject = ownerView ? twin.theirs : twinProject;
+  const rightTitle = ownerView ? (
+    <>
+      <span className="font-bold break-all">
+        {twin.theirOwner.login}/{twin.theirs.title}
+      </span>
+    </>
+  ) : (
+    <span className="font-bold break-all">
+      {twinSideOwner.login}/{twinProject.title}
+    </span>
+  );
+  const revivingProject = ownerView ? twin.theirs : twinProject;
+  const footerOwner = ownerView
+    ? twin.theirOwner
+    : twinProject.id === twin.theirs.id
+      ? twin.theirOwner
+      : { login: twin.mine.ownerLogin, avatarUrl: null as string | null };
 
   async function requestMeet() {
     if (!inRoom || meetup) return;
@@ -104,79 +140,88 @@ export function TwinRow({
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="border border-line bg-bg p-3">
-          <p className="text-xs font-medium text-muted">Yours</p>
+          <p className="text-xs font-medium text-muted">{leftLabel}</p>
           <p className="mt-1.5 break-words text-sm text-fg">
-            <span className="font-bold">{twin.mine.title}</span>
-            {twin.mine.purpose ? <span className="text-muted"> — {twin.mine.purpose}</span> : null}
+            <span className="font-bold">{leftProject.title}</span>
+            {leftProject.purpose ? <span className="text-muted"> — {leftProject.purpose}</span> : null}
           </p>
-          {twin.mine.stage ? (
+          {leftProject.stage ? (
             <div className="mt-2">
-              <Pill variant={twin.mine.stage}>yours · {twin.mine.stage}</Pill>
+              <Pill variant={leftProject.stage}>
+                {ownerView ? `yours · ${leftProject.stage}` : leftProject.stage}
+              </Pill>
             </div>
           ) : null}
         </div>
         <div className="border border-line bg-bg p-3">
-          <p className="text-xs font-medium text-muted">Theirs</p>
+          <p className="text-xs font-medium text-muted">{rightLabel}</p>
           <p className="mt-1.5 break-words text-sm text-fg">
-            <span className="font-bold break-all">
-              {twin.theirOwner.login}/{twin.theirs.title}
-            </span>
-            {twin.theirs.purpose ? <span className="text-muted"> — {twin.theirs.purpose}</span> : null}
+            {rightTitle}
+            {rightProject.purpose ? <span className="text-muted"> — {rightProject.purpose}</span> : null}
           </p>
-          {twin.theirs.stage ? (
+          {rightProject.stage ? (
             <div className="mt-2">
-              <Pill variant={twin.theirs.stage}>theirs · {twin.theirs.stage}</Pill>
+              <Pill variant={rightProject.stage}>
+                {ownerView ? `theirs · ${rightProject.stage}` : rightProject.stage}
+              </Pill>
             </div>
           ) : null}
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {twin.theirs.isSeed ? <Pill variant="seed">seed</Pill> : null}
-        {reviving && twin.theirs.activeStake ? (
+        {revivingProject.isSeed ? <Pill variant="seed">seed</Pill> : null}
+        {revivingProject.activeStake?.status === "active" && revivingProject.activeStake ? (
           <>
             <Pill variant="reviving">reviving</Pill>
-            <Countdown deadlineAt={twin.theirs.activeStake.deadlineAt} />
+            <Countdown deadlineAt={revivingProject.activeStake.deadlineAt} />
           </>
         ) : null}
       </div>
 
-      <div ref={meetBtnRef} className="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        {outgoingPending ? (
-          <p className="text-sm text-muted">Request sent — waiting for @{twin.theirOwner.login}</p>
-        ) : incomingPending ? (
-          <p className="sk-body text-muted">They want to meet — check the panel above.</p>
-        ) : hasActiveMeet ? null : (
-          <button
-            type="button"
-            className="join-link w-full justify-center disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
-            disabled={busy || !inRoom}
-            title={!inRoom ? "Not in the room yet" : undefined}
-            onClick={() => void requestMeet()}
-          >
-            {busy ? "Sending…" : "Meet at the wall →"}
-          </button>
-        )}
-        {!inRoom && !outgoingPending ? (
-          <p className="text-xs text-muted">Not in the room yet</p>
-        ) : null}
-        <Link href={stakeHref} className="join-link-alt w-full justify-center sm:w-auto">
-          Revive your half →
-        </Link>
-      </div>
+      {ownerView ? (
+        <div ref={meetBtnRef} className="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          {outgoingPending ? (
+            <p className="text-sm text-muted">Request sent — waiting for @{twin.theirOwner.login}</p>
+          ) : incomingPending ? (
+            <p className="sk-body text-muted">They want to meet — check the panel above.</p>
+          ) : hasActiveMeet ? null : (
+            <button
+              type="button"
+              className="join-link w-full justify-center disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+              disabled={busy || !inRoom}
+              title={!inRoom ? "Not in the room yet" : undefined}
+              onClick={() => void requestMeet()}
+            >
+              {busy ? "Sending…" : "Meet at the wall →"}
+            </button>
+          )}
+          {!inRoom && !outgoingPending ? (
+            <p className="text-xs text-muted">Not in the room yet</p>
+          ) : null}
+          <Link href={stakeHref} className="join-link-alt w-full justify-center sm:w-auto">
+            Revive your half →
+          </Link>
+        </div>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-line pt-4">
-        <Avatar src={twin.theirOwner.avatarUrl} login={twin.theirOwner.login} size="sm" />
+        <Avatar src={footerOwner.avatarUrl} login={footerOwner.login} size="sm" />
         <Link
-          href={`https://github.com/${twin.theirOwner.login}`}
+          href={`https://github.com/${footerOwner.login}`}
           className="sk-link text-sm"
           target="_blank"
           rel="noreferrer"
         >
-          @{twin.theirOwner.login}
+          @{footerOwner.login}
         </Link>
-        {twin.theirs.url ? (
-          <Link href={twin.theirs.url} className="sk-link text-sm" target="_blank" rel="noreferrer">
+        {(ownerView ? twin.theirs.url : twinProject.url) ? (
+          <Link
+            href={(ownerView ? twin.theirs.url : twinProject.url) ?? "#"}
+            className="sk-link text-sm"
+            target="_blank"
+            rel="noreferrer"
+          >
             repo →
           </Link>
         ) : null}

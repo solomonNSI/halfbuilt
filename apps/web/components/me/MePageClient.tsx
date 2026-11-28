@@ -639,6 +639,7 @@ export function MePageClient() {
                 <ProjectCard
                   key={p.id}
                   project={p}
+                  verified={data.user.verified}
                   toggleBusy={toggleBusyId === p.id}
                   highlighted={stakeHighlight === p.id}
                   onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
@@ -664,6 +665,7 @@ export function MePageClient() {
                     <ProjectCard
                       key={p.id}
                       project={p}
+                      verified={data.user.verified}
                       toggleBusy={toggleBusyId === p.id}
                       highlighted={stakeHighlight === p.id}
                       onToggleSelected={(id, sel) => void handleToggleSelected(id, sel)}
