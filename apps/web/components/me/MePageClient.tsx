@@ -550,17 +550,6 @@ export function MePageClient() {
           </div>
         </header>
 
-        <div className="mt-6">
-          <MeWhatNowStrip
-            meetDone={meetDone}
-            stakeDone={stakeDone}
-            activeStakeId={activeStake?.id ?? null}
-            activeStakeDeadline={activeStake?.deadlineAt ?? null}
-            onScrollTwins={() => twinSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            onScrollProjects={() => projectsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          />
-        </div>
-
         <div className="me-body mt-8">
         <MeSectionNav
           tabs={sectionTabs}
@@ -568,7 +557,7 @@ export function MePageClient() {
           onSelect={(id) => setActiveSection(id)}
         />
 
-        <div className="min-w-0">
+        <div className="me-main min-w-0">
         {visibleMeetups.length > 0 ? (
           <section
             id="meetups"
@@ -721,6 +710,14 @@ export function MePageClient() {
           </div>
         </section>
         </div>
+        <MeWhatNowStrip
+          meetDone={meetDone}
+          stakeDone={stakeDone}
+          activeStakeId={activeStake?.id ?? null}
+          activeStakeDeadline={activeStake?.deadlineAt ?? null}
+          onScrollTwins={() => twinSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          onScrollProjects={() => projectsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        />
         </div>
       </main>
     </>

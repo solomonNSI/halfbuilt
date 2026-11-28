@@ -494,32 +494,53 @@ body {
 }
 
 .me-steps {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--color-line);
-  background: var(--color-panel);
-  box-shadow: var(--shadow-sk-sm);
-}
-
-@media (min-width: 640px) {
-  .me-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: start;
 }
 
 .me-step {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: clamp(14px, 2vw, 15px);
-  line-height: 1.45;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.35;
   color: var(--color-fg);
+}
+
+.me-step-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1px solid var(--color-line);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-fg);
+}
+
+.me-step-title {
+  font-family: var(--font-mono);
+}
+
+.me-step-detail {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
 .me-step-done {
   color: var(--color-muted);
+}
+
+.me-step-done .me-step-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
 }
 
 .me-step-badge {
@@ -529,14 +550,46 @@ body {
 
 .me-body {
   display: grid;
+  grid-template-areas:
+    "steps"
+    "nav"
+    "main";
   gap: 1.25rem;
   align-items: start;
+}
+
+.me-section-nav {
+  grid-area: nav;
+}
+
+.me-main {
+  grid-area: main;
+}
+
+.me-steps {
+  grid-area: steps;
 }
 
 @media (min-width: 768px) {
   .me-body {
     grid-template-columns: 9.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "nav main"
+      "steps main";
     gap: 1.75rem;
+  }
+
+}
+
+@media (min-width: 1100px) {
+  .me-body {
+    grid-template-columns: 9.5rem minmax(0, 1fr) 15.5rem;
+    grid-template-areas: "nav main steps";
+  }
+
+  .me-steps {
+    position: sticky;
+    top: 4.25rem;
   }
 }
 

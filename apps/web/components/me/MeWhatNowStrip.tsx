@@ -31,6 +31,7 @@ export function MeWhatNowStrip({
 
   return (
     <div className="me-steps" aria-label="What now">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Now</p>
       <StepRow
         n={1}
         done={meetDone}
@@ -107,12 +108,18 @@ function StepRow({
   action: ReactNode;
 }) {
   return (
-    <div className={`me-step${done ? " me-step-done" : ""}${isCurrent && !done ? "" : ""}`}>
-      <p>
-        <span className="text-muted">{n}.</span> {title}
-      </p>
-      <p className="text-sm text-muted">{detail}</p>
-      <div>{action}</div>
+    <div className={`me-step${done ? " me-step-done" : ""}${isCurrent ? " me-step-current" : ""}`}>
+      <span className="me-step-box" aria-hidden>
+        {done ? "✓" : ""}
+      </span>
+      <div className="min-w-0">
+        <p className="me-step-title">
+          <span className="sr-only">{n}. </span>
+          {title}
+        </p>
+        {isCurrent ? <p className="me-step-detail">{detail}</p> : null}
+        {isCurrent ? <div className="mt-2">{action}</div> : null}
+      </div>
     </div>
   );
 }
