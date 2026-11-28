@@ -12,6 +12,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TwinRow } from "@/components/me/TwinRow";
 import { MOCK_PROJECT_DETAIL, MOCK_PROJECT_ID } from "@/components/me/mock";
 import { Kicker } from "@/components/ui/Kicker";
+import { TopNav } from "@/components/ui/TopNav";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 
 export function ProjectDetailClient() {
@@ -46,7 +47,8 @@ export function ProjectDetailClient() {
 
   if (!data && !error) {
     return (
-      <main className="sk-page mx-auto w-full max-w-3xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
+      <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
+        <TopNav />
         <p className="text-muted">Loading project…</p>
       </main>
     );
@@ -54,7 +56,8 @@ export function ProjectDetailClient() {
 
   if (!data) {
     return (
-      <main className="sk-page mx-auto w-full max-w-3xl py-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
+      <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))]">
+        <TopNav />
         <p className="text-reviving">{error}</p>
         <Link href="/me" className="sk-link mt-4 inline-block">
           ← Back to /me
@@ -69,6 +72,7 @@ export function ProjectDetailClient() {
     <>
       <SakugaScripts names={["checkbox"]} paletteBoot />
       <main className="sk-page mx-auto w-full max-w-3xl py-8 pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
+        <TopNav />
         <Link href="/me" className="sk-link text-sm">
           ← Your projects
         </Link>

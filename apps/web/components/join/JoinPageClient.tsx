@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { Kicker } from "@/components/ui/Kicker";
+import { TopNav } from "@/components/ui/TopNav";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 
@@ -90,7 +91,8 @@ export function JoinPageClient() {
   return (
     <>
       <SakugaScripts names={["progress", "button"]} paletteBoot />
-      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:gap-8 sm:py-16">
+      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center gap-6 py-10 pt-[max(2rem,env(safe-area-inset-top))] sm:gap-8 sm:py-16">
+        <TopNav minimal />
         <Kicker>/// STEP 1 / SCAN</Kicker>
         <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">
           Reviewing your <span className="sk-lime">repos.</span>

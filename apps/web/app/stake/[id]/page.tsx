@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectReport, StakeDetailResponse, StakeSummary } from "@halfbuilt/shared";
+import type { ProjectReport, StakeDetailResponse, StakeSummary, UserPublic } from "@halfbuilt/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
@@ -9,6 +9,7 @@ import { SkCard } from "@/components/sakuga/SkCard";
 import { applyPitchPalette, fxBurstAt, fxPuffAt, fxSfxAt } from "@/components/sakuga/fx";
 import { simulateMiss } from "@/components/stake/simulate-miss";
 import { TwinsAtStake } from "@/components/stake/TwinsAtStake";
+import { TopNav } from "@/components/ui/TopNav";
 import { ApiRequestError, api } from "@/lib/api";
 
 function BigCountdown({ deadlineAt }: { deadlineAt: string }) {
@@ -322,6 +323,19 @@ export default function StakePage() {
   const prevDeep = useRef<boolean | null>(null);
   const gogoPlayed = useRef(false);
   const [writing, setWriting] = useState(false);
+  const [viewer, setViewer] = useState<UserPublic | null>(null);
+
+  useEffect(() => {
+    void api
+      .me()
+      .then((me) => setViewer(me.user))
+      .catch(() => setViewer(null));
+  }, []);
+
+  async function handleLogout() {
+    await api.logout().catch(() => undefined);
+    window.location.href = "/";
+  }
 
   useEffect(() => {
     let tries = 0;
@@ -526,6 +540,7 @@ export default function StakePage() {
         }
       `}</style>
       <SakugaScripts names={["button"]} />
+      <TopNav user={viewer} onLogout={() => void handleLogout()} />
       <header className="min-w-0">
         <p className="sk-kicker">Stake to revive</p>
         <h1 ref={headlineRef} className="sk-display max-w-full break-words text-[clamp(2rem,8vw,3.25rem)]">

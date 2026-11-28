@@ -34,12 +34,31 @@ type HalfbuiltGraphProps = {
   interactive?: boolean;
   className?: string;
   onProjectClick?: (projectId: string) => void;
+  onNodeSelect?: (node: GraphNode) => void;
 };
 
 const FONT = 'JetBrains, "Courier New", monospace';
 
 function linkEndpointId(endpoint: string | ForceNode): string {
   return typeof endpoint === "string" ? endpoint : endpoint.id;
+}
+
+function paintPlain(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  globalScale: number,
+  screenPx: number,
+  color: string,
+  align: "left" | "center",
+) {
+  const fontSize = screenPx / globalScale;
+  ctx.font = `500 ${fontSize}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
 }
 
 function traceDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
@@ -85,12 +104,22 @@ function paintChip(
 
 export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphProps>(
   function HalfbuiltGraph(
-    { data, dimmed = false, spotlightNodeId = null, partnerNodeId = null, interactive = false, className, onProjectClick },
+    {
+      data,
+      dimmed = false,
+      spotlightNodeId = null,
+      partnerNodeId = null,
+      interactive = false,
+      className,
+      onProjectClick,
+      onNodeSelect,
+    },
     ref,
   ) {
     const fgRef = useRef<GraphApi | null>(null);
     const boxRef = useRef<HTMLDivElement>(null);
     const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
+    const [hoverLinkId, setHoverLinkId] = useState<string | null>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
     const avatarCache = useRef(new Map<string, HTMLImageElement>());
 
@@ -182,7 +211,8 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         if (node.x == null || node.y == null) return;
         const pulse = (Date.now() % 1400) / 1400;
         const isSpot = node.id === spotlightNodeId || node.id === partnerNodeId;
-        const baseAlpha = dimmed ? (isSpot ? 1 : 0.8) : 1;
+        const picked = Boolean(spotlightNodeId);
+        const baseAlpha = dimmed ? (isSpot ? 1 : 0.8) : picked ? (isSpot ? 1 : 0.28) : 1;
         const r =
           (node.kind === "user" ? 8 + node.val * 1.05 : 10 + node.val * 1.15 + (node.reviving ? pulse * 1.6 : 0)) *
           (isSpot ? 1.28 : 1);
@@ -243,7 +273,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         if (node.reviving) {
           ctx.beginPath();
           ctx.arc(node.x, node.y, r + (8 + pulse * 10) / globalScale, 0, 2 * Math.PI);
-          ctx.strokeStyle = isSpot ? COLORS.lime : COLORS.muted;
+          ctx.strokeStyle = !dimmed || isSpot ? COLORS.lime : COLORS.muted;
           ctx.globalAlpha = baseAlpha * (0.35 + (1 - pulse) * 0.65);
           ctx.lineWidth = 2 / globalScale;
           ctx.stroke();
@@ -260,8 +290,14 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           ctx.setLineDash([]);
         }
 
-        if (interactive && (node.id === hoverNodeId || isSpot)) {
-          paintChip(ctx, node.label, node.x, node.y + r + 18 / globalScale, globalScale, 18);
+        if (interactive && node.x != null && node.y != null) {
+          const hovered = node.id === hoverNodeId;
+          if (node.kind === "user" && (globalScale >= 1 || isSpot || hovered)) {
+            paintPlain(ctx, node.label, node.x + r + 6 / globalScale, node.y, globalScale, 13, COLORS.chalk, "left");
+          }
+          if (node.kind === "project" && (globalScale > 1.6 || isSpot || hovered)) {
+            paintPlain(ctx, node.label, node.x, node.y + r + 8 / globalScale, globalScale, 14, COLORS.chalk, "center");
+          }
         }
 
         ctx.restore();
@@ -285,9 +321,10 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         if (src?.x == null || src.y == null || tgt?.x == null || tgt.y == null) return;
 
         const twin = link.kind === "twin";
+        const picked = Boolean(spotlightNodeId);
         ctx.save();
-        ctx.globalAlpha = dimmed ? (spot ? 0.95 : 0.55) : spot ? 1 : twin ? 0.7 : 0.45;
-        ctx.strokeStyle = spot ? COLORS.lime : COLORS.line;
+        ctx.globalAlpha = dimmed ? (spot ? 0.95 : 0.55) : spot ? 1 : picked ? 0.18 : twin ? 0.7 : 0.45;
+        ctx.strokeStyle = spot ? COLORS.lime : twin && !dimmed ? COLORS.soft : COLORS.line;
         ctx.lineWidth = (spot ? 2.2 : twin ? 1.4 : 1) / globalScale;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -295,7 +332,11 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         ctx.lineTo(tgt.x, tgt.y);
         ctx.stroke();
 
-        if (twin && link.label && spot) {
+        const showTwin =
+          twin &&
+          link.label &&
+          (dimmed ? spot : spot || link.id === hoverLinkId || sid === hoverNodeId || tid === hoverNodeId);
+        if (showTwin && link.label) {
           const mx = (src.x + tgt.x) / 2;
           const my = (src.y + tgt.y) / 2;
           ctx.globalAlpha = 1;
@@ -303,7 +344,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
         }
         ctx.restore();
       },
-      [dimmed, graphData.nodes, spotlightNodeId],
+      [dimmed, graphData.nodes, hoverLinkId, hoverNodeId, spotlightNodeId],
     );
 
     return (
@@ -337,7 +378,13 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           onNodeClick={(node, event) => {
             const n = node as GraphNode;
             if (interactive) playPon({ x: event.clientX, y: event.clientY }, "small");
-            if (n.kind === "project" && n.projectId && onProjectClick) onProjectClick(n.projectId);
+            if (onNodeSelect) onNodeSelect(n);
+            else if (n.kind === "project" && n.projectId && onProjectClick) onProjectClick(n.projectId);
+          }}
+          onLinkHover={(link) => {
+            if (!interactive) return;
+            const id = link && typeof link === "object" && "id" in link ? String(link.id) : null;
+            setHoverLinkId(id);
           }}
           onNodeHover={(node) => {
             if (!interactive) return;

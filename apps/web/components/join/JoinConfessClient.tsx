@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { MOCK_ME } from "@/components/me/mock";
 import { Kicker } from "@/components/ui/Kicker";
+import { TopNav } from "@/components/ui/TopNav";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 import { fxBurstAt, fxSfxAt } from "@/components/sakuga/fx";
 
@@ -81,7 +82,8 @@ export function JoinConfessClient() {
   return (
     <>
       <SakugaScripts names={["button"]} paletteBoot />
-      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:py-14">
+      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2rem,env(safe-area-inset-top))] sm:py-14">
+        <TopNav minimal />
         <Kicker>/// STEP 3 / TWO QUESTIONS</Kicker>
         <h1 className="sk-display text-[clamp(1.55rem,6vw,2.5rem)] leading-[0.95]">
           What works? Where did you <span className="sk-lime">stop?</span>

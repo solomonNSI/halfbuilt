@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiRequestError } from "@/lib/api";
 import { MOCK_ME } from "@/components/me/mock";
 import { Kicker } from "@/components/ui/Kicker";
+import { TopNav } from "@/components/ui/TopNav";
 import { Pill } from "@/components/ui/Pill";
 import { SakugaScripts } from "@/components/sakuga/SakugaScripts";
 
@@ -104,7 +105,8 @@ export function JoinPickClient() {
   return (
     <>
       <SakugaScripts names={["checkbox", "button"]} paletteBoot />
-      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:py-14">
+      <main className="sk-page mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 py-10 pt-[max(2rem,env(safe-area-inset-top))] sm:py-14">
+        <TopNav minimal />
         <Kicker>/// STEP 2 / PICK 6–7</Kicker>
         <h1 className="sk-display text-[clamp(1.75rem,7vw,2.75rem)]">
           Pick <span className="sk-lime">6 or 7.</span>
