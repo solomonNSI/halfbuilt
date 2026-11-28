@@ -57,6 +57,77 @@ function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
+function formatRelativeAgo(iso: string): string {
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 60) return `${sec} sec ago`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min} min ago`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 48) return `${hrs} hr${hrs === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+function ShipLiveChecks({
+  pushDetected,
+  pushedAt,
+  repoFullName,
+  checklistRef,
+}: {
+  pushDetected: boolean | null | undefined;
+  pushedAt: string | null | undefined;
+  repoFullName: string | null;
+  checklistRef: RefObject<HTMLDivElement | null>;
+}) {
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    if (pushDetected !== true || !pushedAt) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, [pushDetected, pushedAt]);
+
+  const repoLabel = repoFullName ?? "your repo";
+
+  return (
+    <div ref={checklistRef}>
+      <ul className="flex flex-col gap-3 border border-line bg-bg/40 px-3 py-3 text-sm">
+      <li className="flex items-start gap-3">
+        {pushDetected === null ? (
+          <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border border-muted/60" aria-hidden />
+        ) : pushDetected ? (
+          <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#c3fa36]" aria-hidden />
+        ) : (
+          <span
+            className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border border-[#a2a69a] animate-pulse"
+            aria-hidden
+          />
+        )}
+        <span className="min-w-0">
+          <span className="text-[#f0f1e9]">New push to {repoLabel}</span>
+          {pushDetected === null ? (
+            <span className="mt-0.5 block text-[#a2a69a]">No repo to check — unpushed project</span>
+          ) : pushDetected ? (
+            <span className="mt-0.5 block text-[#c3fa36]">
+              New push detected{pushedAt ? ` · ${formatRelativeAgo(pushedAt)}` : ""}
+            </span>
+          ) : (
+            <span className="mt-0.5 block text-[#a2a69a]">Waiting for a new push…</span>
+          )}
+        </span>
+      </li>
+      <li className="flex items-start gap-3 text-[#a2a69a]">
+        <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border border-[#a2a69a]/70" aria-hidden />
+        <span className="min-w-0">
+          <span className="text-[#f0f1e9]">Demo URL responds</span>
+          <span className="mt-0.5 block">Checked when you submit</span>
+        </span>
+      </li>
+      </ul>
+    </div>
+  );
+}
+
 function ReportView({ report }: { report: ProjectReport }) {
   return (
     <section className="flex w-full min-w-0 flex-col gap-8">
@@ -106,9 +177,17 @@ function ReportView({ report }: { report: ProjectReport }) {
 
 function ShipForm({
   stakeId,
+  pushDetected,
+  pushedAt,
+  repoFullName,
+  checklistRef,
   onShipped,
 }: {
   stakeId: string;
+  pushDetected: boolean | null | undefined;
+  pushedAt: string | null | undefined;
+  repoFullName: string | null;
+  checklistRef: RefObject<HTMLDivElement | null>;
   onShipped: (detail: StakeDetailResponse, refundId: string | null) => void;
 }) {
   const [demoUrl, setDemoUrl] = useState("");
@@ -137,10 +216,15 @@ function ShipForm({
         <p className="sk-display text-[clamp(1.6rem,6vw,2.2rem)]">
           Ship it. <span className="sk-lime">Or miss.</span>
         </p>
+        <ShipLiveChecks
+          pushDetected={pushDetected}
+          pushedAt={pushedAt}
+          repoFullName={repoFullName}
+          checklistRef={checklistRef}
+        />
         <label htmlFor="demo-url" className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
           Demo URL
         </label>
-        <p className="text-sm text-muted">A new push since you staked, and this URL has to answer.</p>
         <input
           id="demo-url"
           type="url"
@@ -206,6 +290,7 @@ function StakeView({
   retrying,
   countdownRef,
   reportRef,
+  shipCheckRef,
   rehearsing,
   rehearseError,
   onRehearse,
@@ -218,6 +303,7 @@ function StakeView({
   retrying: boolean;
   countdownRef: RefObject<HTMLDivElement | null>;
   reportRef: RefObject<HTMLDivElement | null>;
+  shipCheckRef: RefObject<HTMLDivElement | null>;
   rehearsing: boolean;
   rehearseError: string | null;
   onRehearse: () => void;
@@ -263,7 +349,14 @@ function StakeView({
               {report ? <ReportView report={report} /> : <p className="font-mono text-sm text-muted">The Reviewer report isn’t on this project yet.</p>}
             </SkCard>
           </div>
-          <ShipForm stakeId={stake.id} onShipped={onShipped} />
+          <ShipForm
+            stakeId={stake.id}
+            pushDetected={detail.pushDetected}
+            pushedAt={detail.pushedAt}
+            repoFullName={detail.project.repoFullName}
+            checklistRef={shipCheckRef}
+            onShipped={onShipped}
+          />
         </div>
       );
     case "shipped":
@@ -315,7 +408,9 @@ export default function StakePage() {
   const countdownRef = useRef<HTMLDivElement>(null);
   const celebrateRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<HTMLDivElement>(null);
+  const shipCheckRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+  const prevPushDetected = useRef<boolean | null | undefined>(undefined);
   const rehearsingRef = useRef(false);
   const [rehearsing, setRehearsing] = useState(false);
   const [rehearseError, setRehearseError] = useState<string | null>(null);
@@ -375,6 +470,34 @@ export default function StakePage() {
       window.clearTimeout(timer);
     };
   }, [id]);
+
+  useEffect(() => {
+    if (!id || detail?.stake.status !== "active") return;
+    let cancelled = false;
+    const poll = () => {
+      void api
+        .stake(id)
+        .then((next) => {
+          if (!cancelled) setDetail(next);
+        })
+        .catch(() => undefined);
+    };
+    const interval = window.setInterval(poll, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [id, detail?.stake.status]);
+
+  useEffect(() => {
+    const current = detail?.pushDetected;
+    const previous = prevPushDetected.current;
+    prevPushDetected.current = current;
+    if (current !== true || previous === true || previous === undefined) return;
+    const el = shipCheckRef.current;
+    if (!el) return;
+    return playWhenReady(el, (target) => fxSfxAt(target, "kachi"));
+  }, [detail?.pushDetected]);
 
   useEffect(() => {
     const status = detail?.stake.status ?? null;
@@ -588,6 +711,7 @@ export default function StakePage() {
             retrying={retrying}
             countdownRef={countdownRef}
             reportRef={reportRef}
+            shipCheckRef={shipCheckRef}
             rehearsing={rehearsing}
             rehearseError={rehearseError}
             onRehearse={() => void rehearseMiss()}

@@ -25,7 +25,7 @@ import {
   readPayment,
   refundStakePayment,
 } from "../payments/mollie";
-import { evaluateShipChecks, shipCheckMessage } from "./checks";
+import { evaluateShipChecks, livePushSignal, shipCheckMessage } from "./checks";
 import { loadForfeitUser, loadTwinsAtStake, resolveMissed } from "./forfeit";
 
 const REPORT_STATUSES = new Set<Stake["status"]>(["active", "shipped", "refunded", "missed"]);
@@ -61,19 +61,28 @@ async function stakeDetail(stake: Stake) {
   if (!projectSummary) throw notFound("Project");
 
   let report = null;
+  let pushDetected: boolean | null | undefined;
+  let pushedAt: string | null | undefined;
   if (REPORT_STATUSES.has(stake.status)) {
     const projectRows = await db.select().from(projects).where(eq(projects.id, stake.projectId)).limit(1);
     const project = projectRows[0];
     report = project ? toProjectReport(project) : null;
+    if (stake.status === "active" && project) {
+      const live = await livePushSignal(project, stake.paidAt);
+      pushDetected = live.pushDetected;
+      pushedAt = live.pushedAt;
+    }
   }
 
-  return {
+  const base = {
     stake: toStakeSummary(stake),
     project: projectSummary,
     report,
     twinsAtStake: await loadTwinsAtStake(stake.projectId),
     forfeitTo: await loadForfeitUser(stake.forfeitToUserId),
   };
+  if (stake.status !== "active") return base;
+  return { ...base, pushDetected: pushDetected ?? null, pushedAt: pushedAt ?? null };
 }
 
 async function failPending(stakeId: string): Promise<void> {

@@ -11,10 +11,15 @@ function skipPushCheck(): boolean {
   return process.env.HALFBUILT_DEMO_SKIP_PUSH_CHECK === "1";
 }
 
-/** True when GitHub `pushed_at` is strictly after the stake was paid. */
-async function repoPushedAfter(repoFullName: string, paidAt: Date): Promise<boolean> {
+const REPO_PUSH_CACHE_TTL_MS = 20_000;
+const repoPushCache = new Map<string, { pushedAt: string | null; at: number }>();
+
+async function githubRepoPushedAt(repoFullName: string): Promise<string | null> {
+  const hit = repoPushCache.get(repoFullName);
+  if (hit && Date.now() - hit.at < REPO_PUSH_CACHE_TTL_MS) return hit.pushedAt;
+
   const [owner, repo, extra] = repoFullName.split("/");
-  if (!owner || !repo || extra) return false;
+  if (!owner || !repo || extra) throw new Error("invalid repo name");
   const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const res = await fetch(url, {
     headers: {
@@ -27,13 +32,55 @@ async function repoPushedAfter(repoFullName: string, paidAt: Date): Promise<bool
   });
   if (!res.ok) {
     console.error(`github push check ${repoFullName}: HTTP ${res.status}`);
-    return false;
+    throw new Error(`HTTP ${res.status}`);
   }
   const body = (await res.json()) as { pushed_at?: string | null };
-  if (!body.pushed_at) return false;
-  const pushedAt = new Date(body.pushed_at);
-  if (Number.isNaN(pushedAt.getTime())) return false;
-  return pushedAt.getTime() > paidAt.getTime();
+  const pushedAt = body.pushed_at ?? null;
+  repoPushCache.set(repoFullName, { pushedAt, at: Date.now() });
+  return pushedAt;
+}
+
+/** True when GitHub `pushed_at` is strictly after the stake was paid. */
+async function repoPushedAfter(repoFullName: string, paidAt: Date): Promise<boolean> {
+  try {
+    const pushedAtIso = await githubRepoPushedAt(repoFullName);
+    if (!pushedAtIso) return false;
+    const pushedAt = new Date(pushedAtIso);
+    if (Number.isNaN(pushedAt.getTime())) return false;
+    return pushedAt.getTime() > paidAt.getTime();
+  } catch (err) {
+    console.error(`github push check ${repoFullName}:`, err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+export async function livePushSignal(
+  project: Project,
+  paidAt: Date | null,
+): Promise<{ pushDetected: boolean | null; pushedAt: string | null }> {
+  if (project.source === "unpushed" || !project.repoFullName) {
+    return { pushDetected: null, pushedAt: null };
+  }
+  if (!paidAt) {
+    return { pushDetected: null, pushedAt: null };
+  }
+  try {
+    const pushedAtIso = await githubRepoPushedAt(project.repoFullName);
+    if (!pushedAtIso) {
+      return { pushDetected: false, pushedAt: null };
+    }
+    const pushedAt = new Date(pushedAtIso);
+    if (Number.isNaN(pushedAt.getTime())) {
+      return { pushDetected: false, pushedAt: null };
+    }
+    return {
+      pushDetected: pushedAt.getTime() > paidAt.getTime(),
+      pushedAt: pushedAtIso,
+    };
+  } catch (err) {
+    console.error(`live push signal ${project.repoFullName}:`, err instanceof Error ? err.message : err);
+    return { pushDetected: null, pushedAt: null };
+  }
 }
 
 async function hasNewPush(project: Project, paidAt: Date | null): Promise<boolean> {
