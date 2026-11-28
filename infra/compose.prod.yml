@@ -1,0 +1,147 @@
+name: halfbuilt
+
+x-shared-env: &shared-env
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL}
+  GITHUB_TOKEN: ${GITHUB_TOKEN}
+  SESSION_SECRET: ${SESSION_SECRET}
+  GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID}
+  GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET}
+  GITHUB_OAUTH_CALLBACK_URL: ${GITHUB_OAUTH_CALLBACK_URL}
+  MOLLIE_API_KEY: ${MOLLIE_API_KEY}
+  OPENAI_API_KEY: ${OPENAI_API_KEY}
+  OPENAI_REVIEW_MODEL: ${OPENAI_REVIEW_MODEL}
+  OPENAI_EMBED_MODEL: ${OPENAI_EMBED_MODEL}
+  WEB_ORIGIN: ${WEB_ORIGIN}
+  API_ORIGIN: ${API_ORIGIN}
+  HALFBUILT_LLM_STUB: ${HALFBUILT_LLM_STUB}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 4g
+    environment:
+      POSTGRES_USER: halfbuilt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: halfbuilt
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U halfbuilt -d halfbuilt"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 4g
+    environment:
+      <<: *shared-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 2g
+    environment:
+      <<: *shared-env
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 256m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  pgdump:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 512m
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGHOST: postgres
+      PGUSER: halfbuilt
+      PGDATABASE: halfbuilt
+    volumes:
+      - pgbackups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        while true; do
+          pg_dump -Fc -f "/backups/halfbuilt-$$(date +%F).dump"
+          find /backups -name 'halfbuilt-*.dump' -mtime +7 -delete || true
+          sleep 86400
+        done
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h postgres -U halfbuilt -d halfbuilt"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  pgbackups:

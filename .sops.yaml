@@ -1,4 +1,6 @@
 creation_rules:
+  - path_regex: secrets/prod\.enc\.yaml$
+    age: age12m8e0w6tad6swqcxpljlerh98l2vx9zp638tfmcr4xq75v4wdy4qvg3a5a,age16xst2pdsvnxdsqq0f8rfwau6fhne320w2j4ue9apg5yzjhqnfarqztu53p
   - path_regex: secrets/.*\.enc\.yaml$
     age: >-
       age12m8e0w6tad6swqcxpljlerh98l2vx9zp638tfmcr4xq75v4wdy4qvg3a5a
