@@ -41,4 +41,5 @@ rsync -az --delete \
   -e "ssh ${ssh_opts[*]}" \
   "${ROOT}/" "root@${ip}:/opt/halfbuilt/"
 
-ssh "${ssh_opts[@]}" "root@${ip}" "docker rm -f halfbuilt-hello >/dev/null 2>&1 || true; cd /opt/halfbuilt && SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt sops exec-env secrets/prod.enc.yaml 'docker compose -f infra/compose.prod.yml up -d --build'"
+# Serialize deploys: concurrent `compose up` runs collide on container names and take the site down.
+ssh "${ssh_opts[@]}" "root@${ip}" "docker rm -f halfbuilt-hello >/dev/null 2>&1 || true; cd /opt/halfbuilt && flock -w 300 /var/lock/halfbuilt-deploy.lock env SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt sops exec-env secrets/prod.enc.yaml 'docker compose -f infra/compose.prod.yml up -d --build'"
