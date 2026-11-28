@@ -38,7 +38,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
     { data, dimmed = false, spotlightNodeId = null, interactive = false, className, onProjectClick },
     ref,
   ) {
-    const fgRef = useRef<{ centerAt: (x: number, y: number, ms?: number) => void; zoom: (z: number, ms?: number) => void; graphData: () => { nodes: ForceNode[] } } | null>(null);
+    const fgRef = useRef<{ centerAt: (x: number, y: number, ms?: number) => void; zoom: (z: number, ms?: number) => void } | null>(null);
     const pulseRef = useRef(0);
     const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
     const avatarCache = useRef(new Map<string, HTMLImageElement>());
@@ -73,12 +73,12 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
 
     const centerOnNode = useCallback((nodeId: string | null, durationMs = 800) => {
       if (!nodeId || !fgRef.current) return;
-      const nodes = fgRef.current.graphData().nodes;
-      const target = nodes.find((n) => n.id === nodeId);
+      // force-graph mutates these node objects in place with simulated x/y.
+      const target = (graphData.nodes as ForceNode[]).find((n) => n.id === nodeId);
       if (target?.x == null || target?.y == null) return;
       fgRef.current.centerAt(target.x, target.y, durationMs);
       fgRef.current.zoom(dimmed ? 2.2 : 2.8, durationMs);
-    }, [dimmed]);
+    }, [dimmed, graphData]);
 
     useImperativeHandle(ref, () => ({ centerOnNode }), [centerOnNode]);
 
@@ -204,7 +204,7 @@ export const HalfbuiltGraph = forwardRef<HalfbuiltGraphHandle, HalfbuiltGraphPro
           graphData={graphData as { nodes: ForceNode[]; links: ForceLink[] }}
           backgroundColor={COLORS.bg}
           nodeRelSize={1}
-          linkVisibility={() => false}
+          autoPauseRedraw={false}
           nodeCanvasObject={nodeCanvasObject}
           nodePointerAreaPaint={(node, color, ctx) => {
             const n = node as ForceNode;
