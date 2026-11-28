@@ -684,6 +684,11 @@ sakuga-button[variant="secondary"] {
 sakuga-progress {
   width: 100%;
   max-width: 100%;
+  --sk-progress-width: 100%;
+  --sk-card: #0b0d0b;
+  --sk-fill: #c3fa36;
+  --sk-ink: #f0f1e9;
+  --sk-acc: #c3fa36;
 }
 
 .sk-stake-slot {
