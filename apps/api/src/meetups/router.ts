@@ -1,20 +1,262 @@
 import { Router } from "express";
-import { notImplemented } from "../lib/http";
+import {
+  and,
+  db,
+  desc,
+  eq,
+  inArray,
+  meetups,
+  or,
+  projects,
+  users,
+  type Meetup as MeetupRow,
+  type Project,
+  type User,
+} from "@halfbuilt/db";
+import { meetupPrompt, type MeetupSide } from "@halfbuilt/ai";
+import {
+  CreateMeetupRequest,
+  MeetupResponse,
+  MeetupsResponse,
+  ProgressMeetupRequest,
+  RespondMeetupRequest,
+  Uuid,
+  type Meetup,
+  type MeetupStatus,
+} from "@halfbuilt/shared";
+import { recordEvent } from "../lib/events";
+import { badRequest, conflict, forbidden, notFound, parse, send } from "../lib/http";
+import { projectSummariesByIds, toUserPublic } from "../lib/serialize";
+import { currentUser, requireUser } from "../lib/session";
+
+const OPEN_STATUSES = ["requested", "accepted", "met", "building"] as const satisfies readonly MeetupStatus[];
 
 export const meetupsRouter = Router();
 
-meetupsRouter.get("/", () => {
-  throw notImplemented("GET /api/meetups");
+meetupsRouter.get("/", requireUser, async (_req, res) => {
+  const user = currentUser(res);
+  const rows = await db
+    .select()
+    .from(meetups)
+    .where(or(eq(meetups.fromUserId, user.id), eq(meetups.toUserId, user.id)))
+    .orderBy(desc(meetups.createdAt), desc(meetups.id));
+  send(res, MeetupsResponse, { meetups: await toMeetups(user.id, rows) });
 });
 
-meetupsRouter.post("/", () => {
-  throw notImplemented("POST /api/meetups");
+meetupsRouter.post("/", requireUser, async (req, res) => {
+  const body = parse(CreateMeetupRequest, req.body);
+  const user = currentUser(res);
+  const [mine, theirs] = await Promise.all([loadProject(body.myProjectId), loadProject(body.theirProjectId)]);
+  if (mine.project.userId !== user.id) throw forbidden("Only your own project can start a meetup");
+  if (theirs.owner.id === user.id) throw badRequest("Pick a project from someone else");
+  if (!theirs.owner.joinedAt) {
+    throw conflict(`@${theirs.owner.githubLogin} hasn't joined Halfbuilt yet — find them in the room`);
+  }
+
+  const existing = await findOpenMeetup(user.id, theirs.owner.id);
+  if (existing) {
+    send(res, MeetupResponse, { meetup: await toMeetup(user.id, existing) });
+    return;
+  }
+
+  const prompt = await meetupPrompt(toSide(mine.project, mine.owner.githubLogin), toSide(theirs.project, theirs.owner.githubLogin));
+  const inserted = await db
+    .insert(meetups)
+    .values({
+      fromUserId: user.id,
+      toUserId: theirs.owner.id,
+      fromProjectId: mine.project.id,
+      toProjectId: theirs.project.id,
+      status: "requested",
+      prompt: prompt.prompt,
+      promptSource: prompt.source,
+    })
+    .returning();
+  const created = inserted[0];
+  if (!created) throw new Error("Failed to create meetup");
+  send(res, MeetupResponse, { meetup: await toMeetup(user.id, created) });
 });
 
-meetupsRouter.post("/:id/respond", () => {
-  throw notImplemented("POST /api/meetups/:id/respond");
+meetupsRouter.post("/:id/respond", requireUser, async (req, res) => {
+  const id = parse(Uuid, routeId(req.params.id));
+  const body = parse(RespondMeetupRequest, req.body);
+  const user = currentUser(res);
+  const row = await loadMeetup(id);
+  if (row.toUserId !== user.id) throw forbidden("Only the other builder can accept or decline");
+  if (row.status !== "requested") throw conflict("This meetup isn't waiting for an answer");
+
+  const now = new Date();
+  const updated = await db
+    .update(meetups)
+    .set(body.action === "accept" ? { status: "accepted", acceptedAt: now } : { status: "declined" })
+    .where(and(eq(meetups.id, id), eq(meetups.status, "requested")))
+    .returning();
+  const saved = updated[0];
+  if (!saved) throw conflict("This meetup isn't waiting for an answer");
+  if (body.action === "accept") {
+    await recordEvent("meetup_accepted", saved.fromUserId, { projectId: saved.fromProjectId, meetupId: saved.id });
+  }
+  send(res, MeetupResponse, { meetup: await toMeetup(user.id, saved) });
 });
 
-meetupsRouter.post("/:id/progress", () => {
-  throw notImplemented("POST /api/meetups/:id/progress");
+meetupsRouter.post("/:id/progress", requireUser, async (req, res) => {
+  const id = parse(Uuid, routeId(req.params.id));
+  const body = parse(ProgressMeetupRequest, req.body);
+  const user = currentUser(res);
+  const row = await loadMeetup(id);
+  if (row.fromUserId !== user.id && row.toUserId !== user.id) {
+    throw forbidden("Only the two builders can update this meetup");
+  }
+  const saved = await advanceMeetup(row, body.status);
+  send(res, MeetupResponse, { meetup: await toMeetup(user.id, saved) });
 });
+
+function routeId(value: string | string[] | undefined): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  throw badRequest("Missing id");
+}
+
+async function loadProject(id: string): Promise<{ project: Project; owner: User }> {
+  const rows = await db
+    .select({ project: projects, owner: users })
+    .from(projects)
+    .innerJoin(users, eq(users.id, projects.userId))
+    .where(eq(projects.id, id))
+    .limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Project");
+  return row;
+}
+
+async function loadMeetup(id: string): Promise<MeetupRow> {
+  const rows = await db.select().from(meetups).where(eq(meetups.id, id)).limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Meetup");
+  return row;
+}
+
+async function findOpenMeetup(aUserId: string, bUserId: string): Promise<MeetupRow | undefined> {
+  const rows = await db
+    .select()
+    .from(meetups)
+    .where(
+      and(
+        inArray(meetups.status, [...OPEN_STATUSES]),
+        or(
+          and(eq(meetups.fromUserId, aUserId), eq(meetups.toUserId, bUserId)),
+          and(eq(meetups.fromUserId, bUserId), eq(meetups.toUserId, aUserId)),
+        ),
+      ),
+    )
+    .orderBy(desc(meetups.createdAt))
+    .limit(1);
+  return rows[0];
+}
+
+async function advanceMeetup(row: MeetupRow, next: "met" | "building"): Promise<MeetupRow> {
+  if (row.status === next) return row;
+
+  if (next === "met") {
+    if (row.status !== "accepted") throw conflict(progressConflict(row.status, next));
+    const updated = await db
+      .update(meetups)
+      .set({ status: "met", metAt: new Date() })
+      .where(and(eq(meetups.id, row.id), eq(meetups.status, "accepted")))
+      .returning();
+    return updated[0] ?? reloadOrConflict(row.id, next);
+  }
+
+  if (row.status !== "accepted" && row.status !== "met") throw conflict(progressConflict(row.status, next));
+  const now = new Date();
+  const updated = await db
+    .update(meetups)
+    .set({ status: "building", buildingAt: now, metAt: row.metAt ?? now })
+    .where(and(eq(meetups.id, row.id), inArray(meetups.status, ["accepted", "met"])))
+    .returning();
+  const saved = updated[0];
+  if (!saved) return reloadOrConflict(row.id, next);
+  await recordEvent("building_together", saved.fromUserId, { projectId: saved.fromProjectId, meetupId: saved.id });
+  return saved;
+}
+
+async function reloadOrConflict(id: string, next: "met" | "building"): Promise<MeetupRow> {
+  const fresh = await loadMeetup(id);
+  if (fresh.status === next) return fresh;
+  throw conflict(progressConflict(fresh.status, next));
+}
+
+function progressConflict(from: MeetupStatus, next: "met" | "building"): string {
+  switch (from) {
+    case "requested":
+      return next === "met" ? "Accept the meetup before marking that you met" : "Accept the meetup before building together";
+    case "declined":
+      return "This meetup was declined";
+    case "accepted":
+      return "That meetup can't move there yet";
+    case "met":
+      return "You're already past meeting — mark that you're building together";
+    case "building":
+      return "You're already building together";
+    default: {
+      const neverStatus: never = from;
+      return `Can't move a ${String(neverStatus)} meetup to ${next}`;
+    }
+  }
+}
+
+function toSide(project: Project, login: string): MeetupSide {
+  return {
+    login,
+    title: project.title,
+    purpose: project.purpose,
+    whatWorks: project.whatWorks,
+    stoppedAt: project.confession,
+    tags: project.tags,
+    stack: project.stack,
+  };
+}
+
+async function toMeetup(viewerId: string, row: MeetupRow): Promise<Meetup> {
+  const [meetup] = await toMeetups(viewerId, [row]);
+  if (!meetup) throw notFound("Meetup");
+  return meetup;
+}
+
+async function toMeetups(viewerId: string, rows: MeetupRow[]): Promise<Meetup[]> {
+  if (rows.length === 0) return [];
+  const userIds = unique(rows.flatMap((row) => [row.fromUserId, row.toUserId]));
+  const projectIds = unique(rows.flatMap((row) => [row.fromProjectId, row.toProjectId]));
+  const [userRows, summaries] = await Promise.all([
+    db.select().from(users).where(inArray(users.id, userIds)),
+    projectSummariesByIds(projectIds),
+  ]);
+  const usersById = new Map(userRows.map((user) => [user.id, toUserPublic(user)]));
+  const projectsById = new Map(summaries.map((summary) => [summary.id, summary]));
+  const out: Meetup[] = [];
+  for (const row of rows) {
+    const fromUser = usersById.get(row.fromUserId);
+    const toUser = usersById.get(row.toUserId);
+    const fromProject = projectsById.get(row.fromProjectId);
+    const toProject = projectsById.get(row.toProjectId);
+    if (!fromUser || !toUser || !fromProject || !toProject) continue;
+    out.push({
+      id: row.id,
+      status: row.status,
+      direction: row.toUserId === viewerId ? "incoming" : "outgoing",
+      fromUser,
+      toUser,
+      fromProject,
+      toProject,
+      prompt: row.prompt,
+      createdAt: row.createdAt.toISOString(),
+      acceptedAt: row.acceptedAt ? row.acceptedAt.toISOString() : null,
+      metAt: row.metAt ? row.metAt.toISOString() : null,
+    });
+  }
+  return out;
+}
+
+function unique(ids: string[]): string[] {
+  return [...new Set(ids)];
+}

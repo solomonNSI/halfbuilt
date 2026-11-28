@@ -373,6 +373,8 @@ function toCandidate(project: Project, ownerLogin: string): TwinCandidate {
     purpose: project.purpose ?? "",
     tags: project.tags,
     stack: project.stack,
+    whatWorks: project.whatWorks,
+    stoppedAt: project.confession,
   };
 }
 

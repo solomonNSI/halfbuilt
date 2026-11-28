@@ -9,11 +9,13 @@ import {
   events,
   gt,
   inArray,
+  meetups,
   or,
   projects,
   sql,
   stakes,
   users,
+  type Meetup as MeetupRow,
   type Project,
   type Stake,
   type User,
@@ -27,6 +29,7 @@ import {
   type GraphLink,
   type GraphNode,
   type GraphResponse as GraphPayload,
+  type ProjectSummary,
   type SpotlightItem,
   type WallResponse as WallPayload,
   type WallStats,
@@ -200,7 +203,14 @@ async function loadWall(since: string | undefined): Promise<WallPayload> {
         .limit(30)
     : await db.select().from(events).orderBy(desc(events.createdAt)).limit(30);
 
-  const userIds = unique(eventRows.map((event) => event.userId));
+  const meetupIds = unique(eventRows.flatMap((event) => (event.meetupId ? [event.meetupId] : [])));
+  const meetupRows = meetupIds.length === 0 ? [] : await db.select().from(meetups).where(inArray(meetups.id, meetupIds));
+  const meetupsById = new Map(meetupRows.map((meetup) => [meetup.id, meetup]));
+
+  const userIds = unique([
+    ...eventRows.map((event) => event.userId),
+    ...meetupRows.flatMap((meetup) => [meetup.fromUserId, meetup.toUserId]),
+  ]);
   const stakeIds = unique(eventRows.flatMap((event) => (event.stakeId ? [event.stakeId] : [])));
   const userRows = userIds.length === 0 ? [] : await db.select().from(users).where(inArray(users.id, userIds));
   const usersById = new Map(userRows.map((user) => [user.id, user]));
@@ -214,12 +224,13 @@ async function loadWall(since: string | undefined): Promise<WallPayload> {
   );
   const topByUser = await topSelectedProjectByUser(needsTop);
 
-  const projectIds = unique(
-    eventRows.flatMap((event) => {
+  const projectIds = unique([
+    ...eventRows.flatMap((event) => {
       const projectId = resolveProjectId(event, stakesById, topByUser);
       return projectId ? [projectId] : [];
     }),
-  );
+    ...meetupRows.flatMap((meetup) => [meetup.fromProjectId, meetup.toProjectId]),
+  ]);
   const summaries = await projectSummariesByIds(projectIds);
   const summaryById = new Map(summaries.map((summary) => [summary.id, summary]));
   const labels = await twinLabelsForProjects(projectIds);
@@ -228,19 +239,22 @@ async function loadWall(since: string | undefined): Promise<WallPayload> {
   for (const event of eventRows) {
     const user = usersById.get(event.userId);
     if (!user) continue;
-    const projectId = resolveProjectId(event, stakesById, topByUser);
+    const meetupRow = event.meetupId ? (meetupsById.get(event.meetupId) ?? null) : null;
+    const fromSide = meetupSideOf(event.kind, meetupRow, usersById, summaryById);
+    const projectId = fromSide?.project.id ?? resolveProjectId(event, stakesById, topByUser);
     const project = projectId ? (summaryById.get(projectId) ?? null) : null;
     const shownProjectId = project?.id ?? null;
     const stake = event.stakeId ? (stakesById.get(event.stakeId) ?? null) : null;
+    const shownUser = fromSide?.user ?? user;
     spotlight.push({
       eventId: event.id,
       kind: event.kind,
       at: event.createdAt.toISOString(),
-      user: toUserPublic(user),
+      user: toUserPublic(shownUser),
       project,
       twinLabels: shownProjectId ? (labels.get(shownProjectId) ?? []) : [],
       stake: stake ? toStakeSummary(stake) : null,
-      meetup: null,
+      meetup: spotlightMeetup(event.kind, meetupRow, usersById, summaryById),
     });
   }
 
@@ -266,6 +280,56 @@ async function loadWall(since: string | undefined): Promise<WallPayload> {
   }
 
   return { stats, spotlight, reviving };
+}
+
+function meetupSideOf(
+  kind: EventKind,
+  meetup: MeetupRow | null,
+  usersById: Map<string, User>,
+  summaryById: Map<string, ProjectSummary>,
+): { user: User; project: ProjectSummary } | null {
+  if (!isMeetupKind(kind) || !meetup) return null;
+  const user = usersById.get(meetup.fromUserId);
+  const project = summaryById.get(meetup.fromProjectId);
+  if (!user || !project) return null;
+  return { user, project };
+}
+
+function spotlightMeetup(
+  kind: EventKind,
+  meetup: MeetupRow | null,
+  usersById: Map<string, User>,
+  summaryById: Map<string, ProjectSummary>,
+): SpotlightItem["meetup"] {
+  if (!isMeetupKind(kind) || !meetup) return null;
+  const partner = usersById.get(meetup.toUserId);
+  const partnerProject = summaryById.get(meetup.toProjectId);
+  if (!partner || !partnerProject) return null;
+  return {
+    partner: toUserPublic(partner),
+    partnerProject,
+    prompt: meetup.prompt,
+    status: meetup.status,
+  };
+}
+
+function isMeetupKind(kind: EventKind): boolean {
+  switch (kind) {
+    case "meetup_accepted":
+    case "building_together":
+      return true;
+    case "join":
+    case "scan_done":
+    case "stake_active":
+    case "shipped":
+    case "refunded":
+    case "missed":
+      return false;
+    default: {
+      const neverKind: never = kind;
+      return neverKind;
+    }
+  }
 }
 
 function resolveProjectId(
@@ -368,6 +432,38 @@ async function loadWallStats(): Promise<WallStats> {
     }
   }
 
+  const meetupCounts = await db
+    .select({
+      status: meetups.status,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(meetups)
+    .groupBy(meetups.status);
+
+  let metPairs = 0;
+  let buildingTogether = 0;
+  for (const row of meetupCounts) {
+    const count = asInt(row.n);
+    switch (row.status) {
+      case "accepted":
+      case "met":
+        metPairs += count;
+        break;
+      case "building":
+        metPairs += count;
+        buildingTogether += count;
+        break;
+      case "requested":
+      case "declined":
+        break;
+      default: {
+        const neverStatus: never = row.status;
+        void neverStatus;
+        break;
+      }
+    }
+  }
+
   return {
     realBuilders,
     seedBuilders,
@@ -375,8 +471,8 @@ async function loadWallStats(): Promise<WallStats> {
     reviving,
     shipped,
     potCents,
-    meetups: 0,
-    buildingTogether: 0,
+    meetups: metPairs,
+    buildingTogether,
   };
 }
 

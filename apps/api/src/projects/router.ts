@@ -91,11 +91,17 @@ projectsRouter.patch("/:id", requireUser, async (req, res) => {
     .set({
       ...(body.selected !== undefined ? { selected: body.selected } : {}),
       ...(body.confession !== undefined ? { confession: body.confession } : {}),
+      ...(body.whatWorks !== undefined ? { whatWorks: body.whatWorks } : {}),
     })
     .where(eq(projects.id, id));
-  if (body.selected !== undefined && body.selected !== project.selected) {
+  const selectionChanged = body.selected !== undefined && body.selected !== project.selected;
+  const textChanged =
+    (body.confession !== undefined && body.confession !== project.confession) ||
+    (body.whatWorks !== undefined && body.whatWorks !== project.whatWorks);
+  const selectedAfter = body.selected !== undefined ? body.selected : project.selected;
+  if (selectionChanged || (textChanged && selectedAfter)) {
     void linkUserProjects(user.id).catch((err: unknown) => {
-      console.error("relink after selection change failed", err instanceof Error ? err.message : err);
+      console.error("relink after project edit failed", err instanceof Error ? err.message : err);
     });
   }
   send(res, PatchProjectResponse, await summaryFor(id));
