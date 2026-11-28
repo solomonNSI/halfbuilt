@@ -2,7 +2,7 @@ import type { AiSource } from "@halfbuilt/shared";
 import { z } from "zod";
 import { callOpenAi, getClient, isBreakerOpen, isStubMode, ModelOutputError, requestOptions, reviewModel } from "./openai";
 import { meetupResponseSchema, responseFormat } from "./schema";
-import { limitWords, scrub } from "./text";
+import { limitWords, pairTextOk, scrub } from "./text";
 
 /** One builder's half, as shown to the Reviewer when writing the "meet at the wall" prompt. */
 export type MeetupSide = {
@@ -20,9 +20,9 @@ export type MeetupSide = {
 export type MeetupPromptResult = { prompt: string; source: AiSource };
 
 const MEETUP_SYSTEM = `You write one sentence that puts two builders to work at the wall.
-Name both people as @login.
-If "what already works" is a verb phrase, write "@login can …". If it is a noun phrase, write "@login has …".
-Say where one of them stopped, in plain words. Never print the labels "whatWorks", "stoppedAt", "purpose", or "tags".
+Refer to them only as @<their login> and @<your login> from the user message. Do not invent or reuse any other person.
+If what already works is a verb phrase, write "@<login> can …". If it is a noun phrase, write "@<login> has …".
+Say where one of them stopped, in plain words.
 End with one tiny thing they can try together in under 10 minutes, a smaller slice of what they already described.
 At most 40 words. Exactly one sentence. No hype.
 Do not say "you both build X" or talk about a shared category.
@@ -90,11 +90,12 @@ function stripFences(content: string): string {
   return (fenced?.[1] ?? trimmed).trim();
 }
 
-function sideBrief(side: MeetupSide): string {
+function sideBrief(side: MeetupSide, role: "A" | "B"): string {
   const works = clean(side.whatWorks);
   const stopped = clean(side.stoppedAt);
+  const login = loginOf(side);
   return [
-    `@${loginOf(side)}`,
+    `Builder ${role} login: @${login}`,
     `project: ${side.title}`,
     `what already works: ${works || clean(side.purpose) || side.title}`,
     stopped ? `where they stopped: ${stopped}` : "where they stopped: (not said)",
@@ -109,7 +110,7 @@ async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
         { role: "system", content: MEETUP_SYSTEM },
         {
           role: "user",
-          content: `Write the one sentence for these two builders.\n\n${sideBrief(a)}\n\n${sideBrief(b)}`,
+          content: `Write the one sentence. Refer to people only as @${loginOf(a)} and @${loginOf(b)}.\n\n${sideBrief(a, "A")}\n\n${sideBrief(b, "B")}`,
         },
       ],
       response_format: responseFormat("meetup_prompt", meetupResponseSchema),
@@ -133,16 +134,16 @@ async function requestMeetup(a: MeetupSide, b: MeetupSide): Promise<string> {
   if (/\b(whatworks|stoppedat|where they stopped)\b/i.test(prompt)) {
     throw new ModelOutputError("meetup prompt echoed a field label");
   }
+  if (!pairTextOk(prompt, [loginOf(a), loginOf(b)], true)) {
+    throw new ModelOutputError("meetup prompt used an invented name");
+  }
   if (!lower.includes(`@${loginOf(a).toLowerCase()}`) || !lower.includes(`@${loginOf(b).toLowerCase()}`)) {
     throw new ModelOutputError("meetup prompt missed a login");
   }
   return prompt;
 }
 
-/**
- * One concrete sentence for both screens: what each half already has and one thing to try together right now.
- * e.g. "Maya can turn a receipt photo into structured expenses; Deniz still types every receipt into his dashboard — try one café receipt together."
- */
+/** One concrete sentence: what each half already has, where one stopped, and one thing to try at the wall. */
 export async function meetupPrompt(a: MeetupSide, b: MeetupSide): Promise<MeetupPromptResult> {
   if (isStubMode() || isBreakerOpen()) return { prompt: meetupFallback(a, b), source: "stub" };
   try {

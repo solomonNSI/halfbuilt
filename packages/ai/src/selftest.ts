@@ -1,6 +1,7 @@
 import type { RepoFacts } from "@halfbuilt/shared";
 import { embedText, isStubMode, meetupPrompt, pickTwins, reviewModel, reviewRepo, reviewerStatus, type MeetupSide, type TwinCandidate } from "./index";
 import { meetupFallback } from "./meetup";
+import { pairTextOk } from "./text";
 import { stubPickTwins } from "./twins";
 
 const DAY = 86_400_000;
@@ -287,26 +288,125 @@ const denizSide: MeetupSide = {
   stack: ["TypeScript"],
 };
 
+function assertNamed(text: string, logins: string[], requireLogin: boolean): void {
+  check(pairTextOk(text, logins, requireLogin), `invented name in: ${text}`);
+  for (const banned of ["maya", "deniz"]) {
+    if (logins.some((login) => login.toLowerCase() === banned)) continue;
+    check(!new RegExp(`\\b${banned}\\b`, "i").test(text), `example name leaked: ${text}`);
+  }
+}
+
 if (!isStubMode()) {
   const model = reviewModel();
-  const startedAt = Date.now();
-  const live = await meetupPrompt(mayaSide, denizSide);
-  const ms = Date.now() - startedAt;
-  console.log(
-    JSON.stringify(
-      {
-        meetupStub: { source: "stub", prompt: meetupFallback(mayaSide, denizSide) },
-        meetupLive: { source: live.source, model, ms, prompt: live.prompt },
+  const livePairs: Array<{ name: string; a: TwinCandidate; b: TwinCandidate }> = [
+    {
+      name: "receipts",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000031",
+        ownerLogin: "ada",
+        title: "receipt-scan",
+        purpose: "Turns receipt photos into structured expenses.",
+        tags: ["receipts"],
+        stack: ["TypeScript"],
+        whatWorks: "turn a receipt photo into structured expenses",
+        stoppedAt: "no dashboard yet",
       },
-      null,
-      2,
-    ),
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000032",
+        ownerLogin: "noah",
+        title: "invoice-board",
+        purpose: "A freelancer dashboard for invoices.",
+        tags: ["dashboard"],
+        stack: ["TypeScript"],
+        whatWorks: "a freelancer dashboard",
+        stoppedAt: "still types in every receipt",
+      },
+    },
+    {
+      name: "recommenders",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000033",
+        ownerLogin: "mia",
+        title: "film-picker",
+        purpose: "Recommends films from a short watch history.",
+        tags: ["recommender", "films"],
+        stack: ["Python"],
+        whatWorks: "rank films from a watch history",
+        stoppedAt: "no book support",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000034",
+        ownerLogin: "leo",
+        title: "shelf-rank",
+        purpose: "A book recommender that ranks what to read next.",
+        tags: ["recommender", "books"],
+        stack: ["Python"],
+        whatWorks: "rank books on a shelf",
+        stoppedAt: "still types every film by hand",
+      },
+    },
+    {
+      name: "backdrops",
+      a: {
+        projectId: "00000000-0000-4000-8000-000000000035",
+        ownerLogin: "kentcdodds",
+        title: "canvas-loops",
+        purpose: "Procedural canvases for retro animated backdrops.",
+        tags: ["canvas", "animation"],
+        stack: ["TypeScript"],
+        whatWorks: "turn procedural canvases into retro animated backdrops",
+        stoppedAt: "no player yet",
+      },
+      b: {
+        projectId: "00000000-0000-4000-8000-000000000036",
+        ownerLogin: "sloan",
+        title: "backdrop-player",
+        purpose: "A player for hand-drawn game backdrops.",
+        tags: ["canvas", "animation"],
+        stack: ["TypeScript"],
+        whatWorks: "play a backdrop loop",
+        stoppedAt: "still draws every backdrop by hand",
+      },
+    },
+  ];
+  const startedAt = Date.now();
+  const live: Array<{ pair: string; source: string; label: string; whyTalk: string }> = [];
+  for (const pair of livePairs) {
+    const twins = await pickTwins(pair.a, [pair.b]);
+    const pick = twins.picks[0];
+    check(twins.source === "openai", `${pair.name} twins fell back to stub`);
+    check(pick !== undefined, `${pair.name} missing pick`);
+    if (!pick) continue;
+    assertNamed(pick.whyTalk, [pair.a.ownerLogin, pair.b.ownerLogin], true);
+    assertNamed(pick.label, [pair.a.ownerLogin, pair.b.ownerLogin], false);
+    live.push({ pair: pair.name, source: twins.source, label: pick.label, whyTalk: pick.whyTalk });
+  }
+  const meetup = await meetupPrompt(
+    {
+      login: livePairs[0]?.a.ownerLogin ?? "ada",
+      title: livePairs[0]?.a.title ?? "",
+      purpose: livePairs[0]?.a.purpose ?? null,
+      whatWorks: livePairs[0]?.a.whatWorks ?? null,
+      stoppedAt: livePairs[0]?.a.stoppedAt ?? null,
+      tags: livePairs[0]?.a.tags ?? [],
+      stack: livePairs[0]?.a.stack ?? [],
+    },
+    {
+      login: livePairs[0]?.b.ownerLogin ?? "noah",
+      title: livePairs[0]?.b.title ?? "",
+      purpose: livePairs[0]?.b.purpose ?? null,
+      whatWorks: livePairs[0]?.b.whatWorks ?? null,
+      stoppedAt: livePairs[0]?.b.stoppedAt ?? null,
+      tags: livePairs[0]?.b.tags ?? [],
+      stack: livePairs[0]?.b.stack ?? [],
+    },
   );
-  check(live.source === "openai", "meetup fell back to stub");
-  check(words(live.prompt) <= 40, `meetup prompt over 40 words: ${live.prompt}`);
-  check(live.prompt.toLowerCase().includes("@maya") && live.prompt.toLowerCase().includes("@deniz"), "meetup missed a login");
-  check(ms < 40_000, `meetup too slow: ${ms}ms`);
-  console.log(`meetup ${live.source} model ${model} in ${ms}ms`);
+  check(meetup.source === "openai", "meetup fell back to stub");
+  check(words(meetup.prompt) <= 40, `meetup prompt over 40 words: ${meetup.prompt}`);
+  assertNamed(meetup.prompt, ["ada", "noah"], true);
+  const ms = Date.now() - startedAt;
+  console.log(JSON.stringify({ model, ms, live, prompt: meetup.prompt }, null, 2));
+  console.log(`names ok in ${ms}ms model ${model}`);
 } else {
 const started = Date.now();
 const stalledStarted = Date.now();

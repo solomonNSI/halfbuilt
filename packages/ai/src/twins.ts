@@ -2,15 +2,16 @@ import { TWIN_LABEL_MAX_WORDS, TwinPick } from "@halfbuilt/shared";
 import { z } from "zod";
 import { callOpenAi, getClient, isBreakerOpen, isStubMode, ModelOutputError, requestOptions, reviewModel } from "./openai";
 import { responseFormat, twinResponseSchema } from "./schema";
-import { GENERIC_TWIN, clampUnit, clip, hashString, limitWords, scrub, tokenize } from "./text";
+import { GENERIC_TWIN, clampUnit, clip, hashString, limitWords, pairTextOk, scrub, tokenize } from "./text";
 import type { TwinCandidate, TwinPickResult } from "./types";
 
-const TWIN_SYSTEM = `You match unfinished projects. Prefer a complement: one builder's whatWorks fills the other's stoppedAt.
+const TWIN_SYSTEM = `You match unfinished projects. Prefer a complement: one builder's what already works fills the other's where-they-stopped.
 Same-thing overlap is the fallback, not the goal. Ignore generic overlap such as ai, agent, llm, nextjs, react, saas, app, web.
 Pick the 2 or 3 best candidates. If only one is real, return just that one.
-label: at most 6 words, about the concrete overlap ("both stuck on receipt photos"), not "both AI chatbots".
-whyTalk: one sentence in this shape: "Maya has a way to turn receipt photos into expenses, Deniz needs to stop typing every receipt — try one receipt together."
-score: 0 to 1, higher when whatWorks fills stoppedAt.
+label: at most 6 words, lowercase, about the concrete overlap, shaped like "both stuck on <shared thing>".
+whyTalk: one sentence shaped like "@<their login> has <what already works>, @<your login> needs <where they stopped> — try <one tiny action> together."
+Refer to people only by the @logins in the user message. Do not invent or reuse any other person.
+score: 0 to 1, higher when what already works fills where they stopped.
 Use only projectId values from the candidate list.`;
 
 /** Earlier entries are more specific. Keys are matched on word boundaries. */
@@ -153,14 +154,20 @@ function plain(text: string | null | undefined): string {
   return scrub(text ?? "").replace(/[.]+$/g, "").trim();
 }
 
+function atLogin(owner: string): string {
+  return `@${owner.replace(/^@/, "")}`;
+}
+
 function hasClause(owner: string, works: string): string {
-  if (/^(a|an|the|their)\b/i.test(works)) return `${owner} has ${works}`;
-  return `${owner} has a way to ${works}`;
+  const who = atLogin(owner);
+  if (/^(a|an|the|their)\b/i.test(works)) return `${who} has ${works}`;
+  return `${who} has a way to ${works}`;
 }
 
 function needsClause(owner: string, stopped: string): string {
-  if (/^still\s+/i.test(stopped)) return `${owner} needs to move past this (${stopped})`;
-  return `${owner} needs ${stopped}`;
+  const who = atLogin(owner);
+  if (/^still\s+/i.test(stopped)) return `${who} needs to move past this (${stopped})`;
+  return `${who} needs ${stopped}`;
 }
 
 function concreteWhy(me: TwinCandidate, other: TwinCandidate): string | null {
@@ -192,7 +199,7 @@ function whyTalk(me: TwinCandidate, other: TwinCandidate, noun: string | null): 
   const mine = clip(scrub(me.purpose) || me.title, 80).replace(/[.!?]+$/g, "");
   const theirs = clip(scrub(other.purpose) || other.title, 80).replace(/[.!?]+$/g, "");
   const shared = noun ? `unfinished ${noun}` : "unfinished projects";
-  return `${me.ownerLogin}'s ${me.title} (${mine}) and ${other.ownerLogin}'s ${other.title} (${theirs}) are both ${shared}.`;
+  return `${atLogin(me.ownerLogin)}'s ${me.title} (${mine}) and ${atLogin(other.ownerLogin)}'s ${other.title} (${theirs}) are both ${shared}.`;
 }
 
 function matchOf(me: TwinCandidate, other: TwinCandidate): { kind: MatchKind; noun: string | null; score: number } {
@@ -315,28 +322,32 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
         { role: "system", content: TWIN_SYSTEM },
         {
           role: "user",
-          content: JSON.stringify({
-            me: {
-              projectId: me.projectId,
-              ownerLogin: me.ownerLogin,
-              title: me.title,
-              purpose: me.purpose,
-              tags: me.tags,
-              stack: me.stack,
-              whatWorks: me.whatWorks ?? null,
-              stoppedAt: me.stoppedAt ?? null,
-            },
-            candidates: candidates.map((candidate) => ({
-              projectId: candidate.projectId,
-              ownerLogin: candidate.ownerLogin,
-              title: candidate.title,
-              purpose: candidate.purpose,
-              tags: candidate.tags,
-              stack: candidate.stack,
-              whatWorks: candidate.whatWorks ?? null,
-              stoppedAt: candidate.stoppedAt ?? null,
-            })),
-          }),
+          content: [
+            `Builder A login: @${me.ownerLogin}`,
+            "Refer to people only by the @logins below. Do not use any other name.",
+            JSON.stringify({
+              me: {
+                projectId: me.projectId,
+                login: `@${me.ownerLogin}`,
+                title: me.title,
+                purpose: me.purpose,
+                tags: me.tags,
+                stack: me.stack,
+                whatAlreadyWorks: me.whatWorks ?? null,
+                whereTheyStopped: me.stoppedAt ?? null,
+              },
+              candidates: candidates.map((candidate) => ({
+                projectId: candidate.projectId,
+                login: `@${candidate.ownerLogin}`,
+                title: candidate.title,
+                purpose: candidate.purpose,
+                tags: candidate.tags,
+                stack: candidate.stack,
+                whatAlreadyWorks: candidate.whatWorks ?? null,
+                whereTheyStopped: candidate.stoppedAt ?? null,
+              })),
+            }),
+          ].join("\n"),
         },
       ],
       response_format: responseFormat("twin_picks", twinResponseSchema),
@@ -351,7 +362,25 @@ async function requestTwins(me: TwinCandidate, candidates: TwinCandidate[]): Pro
   } catch {
     throw new ModelOutputError("twin picks were not json");
   }
-  return normalizePicks(raw, new Set(candidates.map((candidate) => candidate.projectId)));
+  return guardPicks(me, candidates, normalizePicks(raw, new Set(candidates.map((candidate) => candidate.projectId))));
+}
+
+function guardPicks(me: TwinCandidate, candidates: TwinCandidate[], picks: TwinPick[]): TwinPick[] {
+  const byId = new Map(candidates.map((candidate) => [candidate.projectId, candidate]));
+  return picks.map((pick) => {
+    const other = byId.get(pick.projectId);
+    if (!other) return pick;
+    const logins = [me.ownerLogin, other.ownerLogin];
+    const labelOk = pairTextOk(pick.label, logins, false);
+    const whyOk = pairTextOk(pick.whyTalk, logins, true);
+    if (labelOk && whyOk) return pick;
+    const stub = stubPickTwins(me, [other])[0];
+    return {
+      ...pick,
+      label: labelOk ? pick.label : (stub?.label ?? pick.label),
+      whyTalk: whyOk ? pick.whyTalk : (stub?.whyTalk ?? pick.whyTalk),
+    };
+  });
 }
 
 export async function pickTwins(me: TwinCandidate, candidates: TwinCandidate[]): Promise<TwinPickResult> {

@@ -140,6 +140,40 @@ export function clampUnit(value: number): number {
   return rounded;
 }
 
+const BANNED_EXAMPLE_NAMES = ["maya", "deniz"] as const;
+
+/** Capitalised words that are not people. */
+const NOT_A_PERSON = new Set([
+  "both", "they", "them", "the", "this", "that", "these", "those", "try", "then", "there",
+  "their", "when", "while", "after", "before", "with", "from", "into", "over", "your",
+  "you", "and", "but", "for", "not", "one", "two", "just", "here", "now", "right", "still",
+  "need", "needs", "have", "has", "can", "could", "would", "should", "also", "each",
+  "same", "once", "next", "last", "make", "take", "keep", "ship", "build", "open", "add",
+  "use", "put", "let", "get", "see", "ask", "show", "give", "what", "where", "which",
+  "who", "how", "why", "all", "any", "our", "his", "her", "its", "she", "him", "was",
+  "were", "are", "will", "may", "about", "because", "until", "since", "together",
+  "builder", "builders", "project", "projects", "python", "rust", "swift", "kotlin",
+  "ruby", "java", "dart", "react", "node", "typescript", "javascript", "receipt",
+  "receipts", "whatsapp", "dashboard", "dashboards",
+]);
+
+export function pairTextOk(text: string, logins: readonly string[], requireLogin: boolean): boolean {
+  const handles = logins.map((login) => login.replace(/^@/, "").trim().toLowerCase()).filter(Boolean);
+  const lower = text.toLowerCase();
+  if (requireLogin && !handles.some((handle) => lower.includes(handle))) return false;
+  for (const banned of BANNED_EXAMPLE_NAMES) {
+    if (handles.includes(banned)) continue;
+    if (new RegExp(`\\b${banned}\\b`, "i").test(text)) return false;
+  }
+  const allowed = new Set(handles);
+  for (const match of text.matchAll(/\b[A-Z][a-z]{2,}\b/g)) {
+    const word = match[0]?.toLowerCase();
+    if (!word || allowed.has(word) || NOT_A_PERSON.has(word)) continue;
+    return false;
+  }
+  return true;
+}
+
 export function uniqueStrings(values: string[], max: number): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
